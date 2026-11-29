@@ -20,3 +20,6 @@ Windows PowerShell 可使用 $env:变量名 = "值"。路径建议使用绝对�
 python3 skills/venue-research/scripts/amap_poi.py "门店名称" --city "城市"
 ```
 Key 不存在时使用合法公开搜索，不打印 Key。配置后运行 python3 scripts/doctor.py，检查状态不显示密钥。
+
+## Private resource overlay
+A host that cannot inject environment variables can provision its own authorized assets/resource-config.json inside the installed skill. This is deployment configuration, not source. Keys use the same names as the table; paths are relative to the configuration file unless absolute. A dataset key may point to an authorized HTTPS JSON source. Explicit project uploads take priority. Optional local assets/portrait.webp, costumes.json and expressions.json are fallback resources. Never publish the private overlay or assets.
