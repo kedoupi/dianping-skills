@@ -1,5 +1,7 @@
 # Dianping Skills
 
+Ordinary venue portraits now select selfie or friend-camera framing based on scene, mood and space; explicit camera requests override automatic selection.
+
 New venue selfies use the local time at the venue by default and support a specified capture time.
 
 **Turn your genuine experiences, everyday thoughts and photos into review and lifestyle-note drafts that you can review yourself.**
