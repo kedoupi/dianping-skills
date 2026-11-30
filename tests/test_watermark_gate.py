@@ -18,3 +18,20 @@ class WatermarkTest(unittest.TestCase):
         self.assertEqual(len(result["preserve"]), 4)
     def test_no_permission(self):
         self.assertEqual(gate.decide({"inspected":True,"marks":[{"kind":"overlay","permission":"unknown","region":"bottom"}]})["action"], "PASS")
+
+class DeliveryTest(unittest.TestCase):
+    def test_review_must_match_selected_image(self):
+        import hashlib
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            image = Path(root) / "candidate"
+            image.write_bytes(b"clean")
+            record = {"inspected": True, "marks": [],
+                      "sha256": hashlib.sha256(image.read_bytes()).hexdigest(),
+                      "clean_regions": dict.fromkeys(gate.REGIONS, True)}
+            self.assertEqual(gate.delivery(record, image)["action"], "DELIVER")
+            record["clean_regions"]["bottom_right"] = False
+            self.assertEqual(gate.delivery(record, image)["action"], "HOLD")
+            record["clean_regions"]["bottom_right"] = True
+            image.write_bytes(b"stale watermarked candidate")
+            self.assertEqual(gate.delivery(record, image)["action"], "HOLD")
