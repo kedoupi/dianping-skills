@@ -127,3 +127,7 @@ python3 scripts/doctor.py
 私人宠物档案存放在视觉插件的 skills/dianping-assistant/assets/pets/PET-001/，identity.jpeg 为原始身份照，grooming.png 为已确认的毛发造型。两张图在生图时分别传入。
 
 物件回归可执行 python scripts/sample_object.py "vase flowers" /tmp/object-samples --seed 21（需要 Pillow）。对下载的实物外观做目检，保留同名 JSON 和图片作为固定样本；更换查询和种子抽取其他物件。照片提供形状和材质参考，使用目标场景的光线重新成像。
+
+### 高德短链与私有配置
+
+配置宿主环境变量 AMAP_WEB_SERVICE_KEY，或让 DIANPING_PRIVATE_CONFIG 指向仓库以外、仅当前用户可读的 JSON 文件（同名字符串字段）。环境变量优先。跨环境安装需分别挂载私有配置。执行 `python3 skills/venue-research/scripts/amap_poi.py --share 高德短链 --report` 可查看门店 ID、API 状态和手机网页入口。只有成功的 API 响应才能判断该次返回的照片数量；相册访问及图片用途仍需逐张核验。

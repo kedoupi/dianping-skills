@@ -4,7 +4,17 @@ import json
 from pathlib import Path
 
 def report():
-    result = {"AMAP_WEB_SERVICE_KEY": "configured" if os.getenv("AMAP_WEB_SERVICE_KEY") else "optional: unset"}
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/venue-research/scripts"))
+    try:
+        from amap_poi import resolve_key
+    finally:
+        sys.path.pop(0)
+    try:
+        amap = "configured" if resolve_key() else "optional: unset"
+    except (ValueError, OSError):
+        amap = "invalid private configuration"
+    result = {"AMAP_WEB_SERVICE_KEY": amap}
     for k in ("CHARACTER_REFERENCE_PATH", "COSTUME_DATASET_PATH", "EXPRESSION_DATASET_PATH"):
         v = os.getenv(k)
         state = "optional: unset"

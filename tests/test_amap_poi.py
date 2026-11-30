@@ -1,0 +1,57 @@
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/venue-research/scripts"))
+import amap_poi as amap
+
+
+class AmapLookupTest(unittest.TestCase):
+    def test_missing_key_preserves_web_route(self):
+        with patch.dict(os.environ, {}, clear=True), patch.object(amap, "urlopen") as request:
+            result = amap.lookup("B0M2HH9GUE", None, None)
+        request.assert_not_called()
+        self.assertEqual(result["api_status"], "key_missing")
+        self.assertIsNone(result["pois"])
+        self.assertIn("poiid=B0M2HH9GUE", result["web_url"])
+
+    def test_private_config_and_env_precedence(self):
+        with tempfile.TemporaryDirectory() as root:
+            config = Path(root) / "config.json"
+            config.write_text('{"AMAP_WEB_SERVICE_KEY":"fixture"}')
+            with patch.dict(os.environ, {"DIANPING_PRIVATE_CONFIG": str(config)}, clear=True):
+                self.assertEqual(amap.resolve_key(), "fixture")
+                with patch.dict(os.environ, {"AMAP_WEB_SERVICE_KEY":"override"}):
+                    self.assertEqual(amap.resolve_key(), "override")
+                config.write_text("invalid")
+                self.assertEqual(amap.lookup(None, "venue", None)["api_status"], "config_error")
+
+    def test_api_outcomes(self):
+        for response, status in [
+            ({"status":"0","infocode":"10001"}, "api_error"),
+            ({"status":"1","pois":[]}, "ok"),
+            ({"status":"1","pois":[{"photos":[{"url":"https://example.org/p.jpg"}]}]}, "ok"),
+            ({"status":"1"}, "invalid_response"),
+        ]:
+            with self.subTest(status=status), patch.object(amap, "resolve_key", return_value="test"), patch.object(
+                amap, "urlopen", return_value=io.BytesIO(json.dumps(response).encode())
+            ) as request:
+                result = amap.lookup("B0M2HH9GUE", None, None)
+                self.assertEqual(result["api_status"], status)
+                self.assertIn("/detail?", request.call_args.args[0])
+                self.assertIn("business%2Cphotos", request.call_args.args[0])
+                if response.get("pois"):
+                    self.assertEqual(result["pois"][0]["photos"], response["pois"][0]["photos"])
+                elif status == "ok":
+                    self.assertEqual(result["pois"], [])
+                else:
+                    self.assertIsNone(result["pois"])
+
+    def test_unrelated_link_not_opened(self):
+        with self.assertRaises(ValueError):
+            amap.shared_id("https://example.org/test")
