@@ -1,38 +1,87 @@
-# 大众点评 Skills
+# 大众点评助手 · Dianping Skills
 
-面向支持 Agent Skills 的 AI 助手，提供真实点评、生活方式笔记、居家心情日记、门店研究和独立私人摄影创作。
+四个可协作的开源 Agent Skills，将真实消费记录、生活笔记、居家创意影像和虚拟穿搭串联为可复用的工作流。用户提供真实感受或授权素材，Agent 完成整理、检索、创作与验收。
 
-## 快速开始
-把仓库链接发给 Agent：「安装这四个 Skill，读取配置文档并运行 doctor，按我当前 Agent 的能力执行；不要自动发布点评。」
+[English](README.md) · [安装指南](docs/getting-started.md) · [案例展示](docs/examples.md) · [架构说明](docs/architecture.md)
 
-也可使用 README 中的命令行安装。推荐整体安装，两个业务流程共享门店调查与视觉引擎。
+[![CI](https://github.com/kedoupi/dianping-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/kedoupi/dianping-skills/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-- /review 普通点评
-- /note 图文笔记
-- /diary 居家心情笔记
-- /cover 封面
-- /photo 私人自拍
-- /replace 人物替换
-- /add 追加素材
-- /text 仅文案
-- /revise 修改
-- /test 验收
-- /help 帮助
+## 能做什么
 
-示例：/review 某餐厅｜实际吃了排骨，味道不错，环境有点吵｜仅文案。
+| 能力 | 直接输入 | 交付 |
+|---|---|---|
+| 真实消费点评 | `/review 吃了排骨，味道不错，环境有点吵｜仅文案` | 自然口语点评 |
+| 图文笔记 | `/note 根据我上传的咖啡馆照片写一篇笔记` | 标题、正文、标签、封面及实拍组 |
+| 居家心情笔记 | `/diary 今天有点累，想安静地休息一下` | 真实心情文案、独立 AI 创意配图 |
+| 私人摄影 | `/photo 根据授权参考图做私人创意人像` | 独立创意影像 |
+| 虚拟试穿 | 提供授权成年人物与服装图 | 服装检索、搭配和试穿效果 |
+| 门店研究 | 提供准确店名、地址或链接 | 分店核实、可查信息和素材来源 |
 
-## 新功能：固定住宅心情笔记
+## 效果预览
 
-直接输入真实心情，例如「今天有点累，想安静地休息一下」，或使用 `/diary`。无需店名，默认提供自然文案和独立、明确标识的 AI 创意配图；指定仅文案时跳过生图。
+| 固定空间的光照测试 | 虚拟穿搭示意 |
+|---|---|
+| ![AI 示例：早中晚虚拟客厅光照](docs/assets/home-lighting-demo.jpg) | ![AI 示例：服装与虚构模特](docs/assets/tryon-demo.jpg) |
+| 左早晨纱帘、中午开帘、右夜间台灯 | 左服装、右虚拟穿搭 |
 
-- 固定私人住宅六个房间：客厅、主卧、厨房、餐厅、洗漱间及衣帽间。
-- 结合拍摄设定的地点、时区、天气及太阳位置计算光照条件。
-- 支持窗户朝向、纱帘/遮光帘、房门及多灯具组合。
-- 环境光照参考图与人物创意影像分层生成，复用授权服装及表情资源，检查空间、光照和构图。
-- 不编造真实消费或拍摄经历，不自动发布。
+以上为明确标识的 AI 创意示例，不是实际住宅、真实人物或消费照片。完整操作示例及项目所有者的匿名研发案例见 [案例展示](docs/examples.md)。
 
-通过 `HOME_ASSET_DIR` 配置授权私人场景资料。Python 环境计算脚本已实现，生图与视觉检查由支持参考图的宿主 Agent 执行。室内灯光为模拟参数，不是实测照度；视觉结果仍可能存在偏差。
+## 快速安装
 
-详细技术选型、光照模型、试验过程和验收限制见 [居家光照与手机摄影研究](docs/home-lighting-research.md)。
+把仓库链接发给 Agent：
 
-[配置](docs/configuration.md) · [兼容性](docs/compatibility.md) · [工作流](workflows/overview.md)
+> 安装 https://github.com/kedoupi/dianping-skills 的四个 Skill，读取配置文档并运行 doctor。
+
+或者使用通用安装器（需要 Node.js 与网络）：
+
+```sh
+npx skills add kedoupi/dianping-skills --skill '*'
+```
+
+从本地仓库安装时，在目标项目目录执行：
+```sh
+python3 /path/to/dianping-skills/scripts/install.py --agent codex
+python3 /path/to/dianping-skills/scripts/doctor.py
+```
+
+Claude Code 使用 `--agent claude-code`，其他方案见 [安装指南](docs/getting-started.md) 和 [兼容性](docs/compatibility.md)。
+
+## 四个 Skill
+
+| Skill | 职责 |
+|---|---|
+| [dianping-assistant](skills/dianping-assistant/SKILL.md) | 统一入口、真实点评与交付 |
+| [venue-research](skills/venue-research/SKILL.md) | 门店与素材来源调查 |
+| [dianping-note](skills/dianping-note/SKILL.md) | 笔记、封面、实拍优化与居家日记 |
+| [virtual-tryon-assistant](skills/virtual-tryon-assistant/SKILL.md) | 授权人物、服装、表情与摄影 |
+
+自然语言或快捷指令均可使用，完整指令表见 [安装与使用指南](docs/getting-started.md)。
+
+## 居家光照模块
+
+固定住宅六个房间，结合目标地点、当地时间、天气、太阳方位、窗口方向、窗帘、房门和人工照明。先生成环境光照参考，再创作独立的 AI 生活影像。
+
+环境计算已提供 Python 3.9+ 脚本，支持 Open-Meteo 及离线模式；实际生图由宿主工具完成。通过 `HOME_ASSET_DIR` 配置授权私人场景。天气为模型数据，室内参数为模拟设定，不是测量结果，视觉仍可能有偏差。
+
+[光照研究与实现](docs/home-lighting-research.md)
+
+## 文档导航
+
+- [安装及命令](docs/getting-started.md)
+- [使用案例及配图](docs/examples.md)
+- [资源配置](docs/configuration.md)
+- [架构与职责](docs/architecture.md)
+- [工作流](workflows/overview.md)
+- [兼容性](docs/compatibility.md)
+- [贡献说明](CONTRIBUTING.md) · [维护规范](docs/maintenance.md) · [更新日志](CHANGELOG.md)
+
+## 开发和隐私
+
+```sh
+python3 -m unittest discover -s tests -v
+python3 scripts/doctor.py
+```
+
+真实消费点评不虚构体验；AI 创意图与实拍独立标识，不自动发布。公开源码不包含私人肖像、住宅素材、图库及密钥。公开案例配图是独立生成的合成示意作品，来源见 [图片说明](docs/assets/README.md)。
+
+[MIT 许可证](LICENSE)。与大众点评或高德无官方关联。

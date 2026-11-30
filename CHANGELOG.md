@@ -9,3 +9,6 @@
 - Add explicit home diary creative mode, approximate solar position and optional Open-Meteo context, fixed-room multi-light assumptions, reference-first image workflow and acceptance checks.
 
 - Document the home lighting research, examples, limitations and home diary workflow in both READMEs.
+
+- Refresh bilingual README, installation/command guide, architecture and contribution documentation.
+- Add anonymized owner development case and four independently generated, labeled public illustrations with provenance.

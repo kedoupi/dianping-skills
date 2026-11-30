@@ -12,6 +12,7 @@ Windows PowerShell 可使用 $env:变量名 = "值"。路径建议使用绝对�
 | COSTUME_IMAGE_BASE_MI | 服装 m/i 路径的授权图片根地址 |
 | EXPRESSION_IMAGE_BASE_OT | 表情 o/t 路径的授权图片根地址 |
 | EXPRESSION_IMAGE_BASE_I | 表情 i 路径的授权图片根地址 |
+| HOME_ASSET_DIR | 授权私人住宅参考图与 profile.json 的目录 |
 
 无图库时自主搭配服装和自然表情，不编造编号；无法获得原图时使用真实描述并注明。不得自动下载未授权私人资源。原生搜索及图片工具由宿主提供，不伪造通用 API 接口。仅当宿主确实支持参考图输入才执行人物编辑。
 
@@ -27,3 +28,7 @@ A host that cannot inject environment variables can provision its own authorized
 ## 居家心情笔记（创意模式）
 
 设置 HOME_ASSET_DIR 指向授权私人住宅资产目录，包含 profile.json 和六个房间 PNG 参考，亦可放入 dianping-note/assets/home。profile.json 保存地点、时区、虚拟房屋编号及房间文件映射；不将其或私人图片提交到仓库。环境脚本使用 Open-Meteo 并可离线返回明确未知的天气状态；室内光源参数均为模拟。参见 skills/dianping-note/references/home-diary.md。创意图片标识为非实拍。
+
+## 查看示例
+
+安装完毕后先执行 [快速开始](getting-started.md) 中的纯文案任务，再按需求配置授权图像资源。居家 profile.json 可包含 id、latitude、longitude、timezone、room_files 和可选 rooms（房间 windows、lamps、indirect 参数）；具体字段参见 [光照研究](home-lighting-research.md)。公开 [示例图](examples.md) 不含私人身份或住宅配置，不可视为真实消费素材。
