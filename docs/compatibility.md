@@ -8,7 +8,7 @@
 |---|---|---|
 | Codex | 本地安装器 .agents/skills 或标准安装器 | 本地安装测试；不保证全部运行时能力 |
 | Claude Code | 本地安装器 .claude/skills 或标准安装器 | 本地安装测试；不保证全部运行时能力 |
-| ChatGPT | 平台对应插件或 Skills 打包机制 | 两个私人插件发布、云端加载及源码比对已验证；完整跨会话生图尚未逐一测试 |
+| ChatGPT | 平台对应插件或 Skills 打包机制 | 私人插件 1.32.0 已合并四个入口，22 个业务文件已逐项与 GitHub 比对；新对话端到端生图仍待验证 |
 | Cursor、Gemini CLI、OpenCode、GitHub Copilot、Pi、Kimi Code | 按标准安装器文档选择宿主 | 目标环境，尚未逐一实际验证 |
 | 其他宿主 | 平台自己的导入方式 | 尚未验证 |
 
