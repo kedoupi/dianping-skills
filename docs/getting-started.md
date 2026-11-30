@@ -49,7 +49,14 @@ python3 /path/to/dianping-skills/scripts/doctor.py
 
 例：`/test /diary 今天想在家安静休息｜仅文案`。不必固定使用字段或命令，明确限制优先。未提供真实消费感受时不会默认虚构好评。
 
-## 4. 第一次运行
+## 4. 独立使用每个 Skill
+
+- [dianping-assistant：点评与统一入口](skills/dianping-assistant.md)
+- [venue-research：门店调查与背景采集](skills/venue-research.md)
+- [dianping-note：笔记、封面、替换及日记](skills/dianping-note.md)
+- [virtual-tryon-assistant：穿搭、表情及试穿](skills/virtual-tryon-assistant.md)
+
+## 5. 第一次运行
 
 1. 输入一条真实体验，先试仅文案模式。
 2. 如需图片，上传授权参考图并确认宿主具备图像工具。
@@ -57,7 +64,7 @@ python3 /path/to/dianping-skills/scripts/doctor.py
 4. 准备自己的私人资产目录：参照 [配置](configuration.md)。
 5. 核对结果，自己决定是否发布；项目没有自动发布功能。
 
-## 5. 常见问题
+## 6. 常见问题
 
 | 问题 | 处理 |
 |---|---|

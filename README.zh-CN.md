@@ -21,10 +21,10 @@
 
 | 固定空间的光照测试 | 虚拟穿搭示意 |
 |---|---|
-| ![AI 示例：早中晚虚拟客厅光照](docs/assets/home-lighting-demo.jpg) | ![AI 示例：服装与虚构模特](docs/assets/tryon-demo.jpg) |
+| ![AI 示例：早中晚虚拟客厅光照](docs/assets/cases/home-daylight-comparison.jpg) | ![AI 示例：服装与虚构模特](docs/assets/tryon-demo.jpg) |
 | 左早晨纱帘、中午开帘、右夜间台灯 | 左服装、右虚拟穿搭 |
 
-以上为明确标识的 AI 创意示例，不是实际住宅、真实人物或消费照片。完整操作示例及项目所有者的匿名研发案例见 [案例展示](docs/examples.md)。
+左图为作者授权公开的实际居家 AI 测试成品，右图为独立虚拟试穿示例；均非实拍。完整操作示例及项目所有者的匿名研发案例见 [案例展示](docs/examples.md)。
 
 ## 快速安装
 
@@ -55,7 +55,7 @@ Claude Code 使用 `--agent claude-code`，其他方案见 [安装指南](docs/g
 | [dianping-note](skills/dianping-note/SKILL.md) | 笔记、封面、实拍优化与居家日记 |
 | [virtual-tryon-assistant](skills/virtual-tryon-assistant/SKILL.md) | 授权人物、服装、表情与摄影 |
 
-自然语言或快捷指令均可使用，完整指令表见 [安装与使用指南](docs/getting-started.md)。
+每个 Skill 均可独立调用，详细见 [四个 Skill 独立使用指南](docs/skills/README.md)。自然语言或快捷指令均可使用，完整指令表见 [安装与使用指南](docs/getting-started.md)。
 
 ## 居家光照模块
 
@@ -82,7 +82,7 @@ python3 -m unittest discover -s tests -v
 python3 scripts/doctor.py
 ```
 
-真实消费点评不虚构体验；AI 创意图与实拍独立标识，不自动发布。公开源码不包含私人肖像、住宅素材、图库及密钥。公开案例配图是独立生成的合成示意作品，来源见 [图片说明](docs/assets/README.md)。
+真实消费点评不虚构体验；AI 创意图与实拍独立标识，不自动发布。公开源码不包含私人肖像、住宅素材、图库及密钥。公开案例配图包含作者授权的实际 AI 测试成品和独立示意作品，不公开私人原始参考；来源见 [图片说明](docs/assets/README.md)。
 
 [MIT 许可证](LICENSE)。与大众点评或高德无官方关联。
 

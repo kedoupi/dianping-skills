@@ -21,10 +21,10 @@ Four open-source Agent Skills for genuine local-business reviews, illustrated li
 
 | Home lighting study | Virtual outfit concept |
 |---|---|
-| ![AI illustration: same fictional living room under three lighting conditions](docs/assets/home-lighting-demo.jpg) | ![AI illustration: fictional outfit and model](docs/assets/tryon-demo.jpg) |
+| ![AI illustration: same fictional living room under three lighting conditions](docs/assets/cases/home-daylight-comparison.jpg) | ![AI illustration: fictional outfit and model](docs/assets/tryon-demo.jpg) |
 | Morning, midday and night lighting comparison | Garment/reference concept vs. illustrated outfit |
 
-**Both are AI-generated public demonstration illustrations, not documentary photos or evidence of real visits.** See [case studies, inputs and expected outputs](docs/examples.md), including the owner's anonymized home-diary development case.
+**Left: actual owner-authorized AI development test; right: independent public AI styling illustration. Neither is documentary photography.** See [case studies, inputs and expected outputs](docs/examples.md), including the owner’s actual home-diary development case.
 
 ## Install
 
@@ -56,7 +56,7 @@ For Claude Code use `--agent claude-code`; for other hosts, use an explicit `--t
 | [dianping-note](skills/dianping-note/SKILL.md) | Notes, covers, photo editing and home diaries |
 | [virtual-tryon-assistant](skills/virtual-tryon-assistant/SKILL.md) | Authorized references, wardrobe, expressions and private photography |
 
-Install all four for full collaboration. The workflow uses host-provided search and image-generation/editing tools, not a bundled hosted image API.
+See the [four standalone Skill guides](docs/skills/README.md) for direct invocation, inputs, outputs, and limitations. Install all four for full collaboration. The workflow uses host-provided search and image-generation/editing tools, not a bundled hosted image API.
 
 ## Fixed-home lighting
 
@@ -86,7 +86,7 @@ python3 scripts/doctor.py
 
 ## Privacy and license
 
-Authentic reviews do not invent experiences. AI illustrations are labeled and kept separate from real photos; nothing is automatically published. Private portraits, private home assets, third-party datasets and credentials are not distributed. Bring authorized assets. Public examples are synthetic, with no private reference material.
+Authentic reviews do not invent experiences. AI illustrations are labeled and kept separate from real photos; nothing is automatically published. Private portraits, private home assets, third-party datasets and credentials are not distributed. Bring authorized assets. Public examples are synthetic or owner-authorized AI test outputs; source portraits, private scene assets and configurations are excluded.
 
 Code and documentation: [MIT](LICENSE). See [demo image provenance](docs/assets/README.md). Not affiliated with Dianping or Amap.
 

@@ -16,3 +16,5 @@
 
 - Refresh bilingual README, installation/command guide, architecture and contribution documentation.
 - Add anonymized owner development case and four independently generated, labeled public illustrations with provenance.
+
+- Add standalone guides for all four Skills and real owner-input cases; showcase four authorized actual AI lighting test outputs with provenance and limitations.
