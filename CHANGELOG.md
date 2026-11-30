@@ -7,3 +7,5 @@
 
 ## 2026-11-30
 - Add explicit home diary creative mode, approximate solar position and optional Open-Meteo context, fixed-room multi-light assumptions, reference-first image workflow and acceptance checks.
+
+- Document the home lighting research, examples, limitations and home diary workflow in both READMEs.

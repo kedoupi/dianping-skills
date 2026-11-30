@@ -1,6 +1,6 @@
 # Dianping Skills
 
-Open Agent Skills for authentic local-business reviews, lifestyle notes, venue research and private virtual try-on. [中文说明](README.zh-CN.md)
+Open Agent Skills for authentic local-business reviews, lifestyle notes, fixed-home creative diaries, venue research and private virtual try-on. [中文说明](README.zh-CN.md)
 
 ## Install
 
@@ -25,8 +25,28 @@ Install all four for collaboration. Individual skills can be installed separatel
 |---|---|
 | dianping-assistant | Review and routing |
 | venue-research | Verify business and scene sources |
-| dianping-note | Notes, covers and photo editing |
-| virtual-tryon-assistant | Identity, wardrobe, expression and photography |
+| dianping-note | Notes, covers, photo editing and fixed-home creative diaries |
+| virtual-tryon-assistant | Identity, wardrobe, expression and creative photography |
+
+## New: fixed-home creative diary
+
+Use `/diary` or a natural-language mood note to create a diary based on your own feelings without a venue lookup. Optional AI illustrations are separately identified as creative, not real photographs.
+
+- Reusable private room references: living room, bedroom, kitchen, dining room, bathroom and wardrobe.
+- Time- and location-aware lighting context using Open-Meteo weather and approximate solar position.
+- Window orientation, curtain states, daylight, indirect light and configurable artificial lamps.
+- Reference-first, layered image workflow with relaxed character poses and visual checks.
+- Existing wardrobe and expression resources; no fabricated asset IDs.
+
+Example: `/diary A quiet day at home; I just want some time to myself.` Add “text only” to skip images. For imagery, configure your own authorized references with `HOME_ASSET_DIR`; details in [configuration](docs/configuration.md).
+
+The lighting script requires Python 3.9+ and uses the standard library. Try its offline mode without network access:
+
+```sh
+python3 skills/dianping-note/scripts/home_lighting.py --latitude 39.9 --longitude 116.4 --timezone Asia/Shanghai --room living --curtain sheer --offline
+```
+
+Weather is model data; room geometry and lamp states are assumptions, not measured indoor lighting. The image-generation host performs the creative workflow; the script does not render images. See the [lighting research and implementation notes (Chinese)](docs/home-lighting-research.md).
 
 See [configuration](docs/configuration.md), [compatibility](docs/compatibility.md), [workflow](workflows/overview.md), and [contributing](CONTRIBUTING.md).
 
