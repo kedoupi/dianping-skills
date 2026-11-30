@@ -14,8 +14,9 @@
 将 home_lighting.py 的 JSON 保存至本次任务独立目录 context.json；默认先联网，不主动使用 --offline，天气不可用先重试并查询宿主天气。只有仍无法取得模型数据时使用 --degraded，明确记录假设，不将降级视为完整天气验收。
 使用 scripts/home_workflow.py prepare --context context.json --profile 实际profile路径 --room 实际房间原图路径 --layout 实际布局图路径 --task task.json；降级时附 --degraded。
 调用 prompt --task task.json --stage environment 并将完整输出作为底图生成指令的一部分。默认重新生成，缓存仅允许同一计算上下文及原始素材哈希完全匹配、具有已验收记录及相同图片哈希时复用；不允许仅按房间名、昼夜近似或灯具相同复用。
-实际查看底图后，将 layout、curtain、lamps、light_direction、exposure 各项真实布尔结果写入 checks.json，执行 review --task task.json --stage environment --image 实际底图 --checks checks.json；缓存复用额外附 --cache 已验收记录文件。仅 stage 为 portrait 才生成角色图，调用 prompt --task task.json --stage portrait --environment 实际底图 并传入已验收底图和授权参考。
-实际查看角色图后写入 identity、layout、curtain、lamps、light_direction、exposure、selfie、outfit、expression、ai_label 的逐项布尔结果（ai_label 可由交付文字实现），执行同一 review 命令，stage 改为 portrait 并使用最终图与对应检查文件。仅 complete 可标为验收完成；失败最多两次修复，仍失败明确披露。检查必须基于真实观察，禁止为通过门禁预填 true。脚本验证状态和文件哈希，不自动识别像素或调用宿主图像工具。无脚本环境时依同样阶段人工执行并披露门禁不可用。任务记录、哈希及图片均属私人运行数据，不提交 GitHub。
+环境底图、人物图、/add 和 /revise 每次均实际附上 prompt 指定的该房间原图。每扇窗分别对照窗框、对面建筑、树干及遮挡次序，换机位允许合理视差和裁切；参考未覆盖的方向应收紧构图。阴晴、季节及昼夜可以改变亮度、枝叶和能见度。同房间跨对话从私有房间原图恢复；不把上一张生成图当作唯一窗景依据。无窗、遮光帘关闭或窗在画外时，确认没有凭空露出的景物。
+实际查看底图后，将 window_view、layout、curtain、lamps、light_direction、exposure 各项真实布尔结果写入 checks.json，执行 review --task task.json --stage environment --image 实际底图 --checks checks.json；缓存复用额外附 --cache 已验收记录文件。仅 stage 为 portrait 才生成角色图，调用 prompt --task task.json --stage portrait --environment 实际底图 并传入已验收底图和授权参考。
+实际查看角色图后写入 identity、window_view、layout、curtain、lamps、light_direction、exposure、selfie、outfit、expression、ai_label 的逐项布尔结果（ai_label 可由交付文字实现），执行同一 review 命令，stage 改为 portrait 并使用最终图与对应检查文件。仅 complete 可标为验收完成；失败最多两次修复，仍失败明确披露。检查必须基于真实观察，禁止为通过门禁预填 true。脚本验证状态和文件哈希，不自动识别像素或调用宿主图像工具。无脚本环境时依同样阶段人工执行并披露门禁不可用。任务记录、哈希及图片均属私人运行数据，不提交 GitHub。
 
 ## 分层流程与自然肖像
 先根据房间原图生成独立的环境光照底图（或重用同房间同条件已验收底图）；对照布局检查门窗、灯具、窗帘及光源，再实际把底图与授权人物、服装及可用表情参考分别输入图像工具。底图是此轮光源和空间基准；身份参考不提供光源。按现有服装/表情检索规则实际读取数据库，选择合乎季节与居家状态的记录，保持同组服装一致；不可用时自然搭配、不编造编号。动作采用靠坐、蜷坐、倚靠、侧头、轻松托腮、自然视线等，优先用户感受，避免雷同微笑或固定模板。

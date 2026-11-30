@@ -17,3 +17,5 @@ See the [runtime commands](../skills/dianping-note/references/home-diary.md). Th
 ## Verification
 
 Run `python3 -m unittest discover -s tests -v`. Regression tests cover weather degradation, time/weather/curtain cache mismatches, day/night collisions, stage order, complete review records and retry limits. Actual host visual quality must still be evaluated per image.
+
+The room photo also anchors the exterior seen through each window. Attach it for environment, portrait, additions and revisions. Review window_view in both stages, including shots with no exterior visible. Re-prepare older ledgers before reusing a scene.

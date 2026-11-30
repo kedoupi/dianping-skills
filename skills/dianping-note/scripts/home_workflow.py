@@ -4,10 +4,10 @@ import hashlib
 import json
 from pathlib import Path
 
-ENV_CHECKS = ("layout", "curtain", "lamps", "light_direction", "exposure")
-FINAL_CHECKS = ("identity", "layout", "curtain", "lamps", "light_direction",
+ENV_CHECKS = ("window_view", "layout", "curtain", "lamps", "light_direction", "exposure")
+FINAL_CHECKS = ("identity", "window_view", "layout", "curtain", "lamps", "light_direction",
                 "exposure", "selfie", "outfit", "expression", "ai_label")
-VERSION = 4
+VERSION = 5
 
 
 def digest(path):
@@ -25,6 +25,7 @@ def prepare(context, profile, room, layout, *, degraded=False):
     if weather.get("status") != "model_data" and not degraded:
         raise ValueError("Weather unavailable/unverified: retry provider or use explicitly degraded mode")
     return {"version": VERSION, "context": context,
+            "room_reference": str(Path(room).resolve()),
             "key": fingerprint(context, digest(profile), digest(room), digest(layout)),
             "references": {"profile": digest(profile), "room": digest(room), "layout": digest(layout)},
             "degraded": weather.get("status") != "model_data", "stage": "environment",
@@ -34,8 +35,16 @@ def prepare(context, profile, room, layout, *, degraded=False):
 def prompt(task, stage, environment=None):
     if task["stage"] != stage:
         raise ValueError("Invalid stage transition")
+    if task.get("version") != VERSION or digest(task["room_reference"]) != task["references"]["room"]:
+        raise ValueError("Prepare again with the original room reference and re-review the environment")
     c = task["context"]
-    rules = ["Preserve authorized room geometry and furniture.",
+    rules = ["Attach the original room photo as the window-view reference: " + task["room_reference"],
+             "Preserve each visible window’s exterior from that photo, including building facades, "
+             "rooflines, tree trunks and their relative positions. Camera movement may change crop, "
+             "perspective and occlusion. Weather and time may change illumination and foliage. "
+             "Do not invent scenery beyond the reference or expose a view through opaque curtains. "
+             "For additions and revisions keep using the original, even when a prior frame is supplied.",
+             "Preserve authorized room geometry and furniture.",
              "Use these exact simulated lighting inputs: " + json.dumps(c, ensure_ascii=False),
              "No unspecified lamps or independent frontal face fill.",
              "No sharp direct sunlight if direct_light is blocked_or_diffused.",
@@ -52,6 +61,8 @@ def prompt(task, stage, environment=None):
 def review(task, stage, image, checks, *, cache=None):
     if task["stage"] != stage:
         raise ValueError("Invalid stage transition")
+    if task.get("version") != VERSION:
+        raise ValueError("Prepare again and re-review the environment with the original room reference")
     if cache is not None:
         if stage != "environment" or cache.get("key") != task["key"] or cache.get("image_sha256") != digest(image):
             raise ValueError("Cache mismatch")

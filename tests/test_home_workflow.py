@@ -53,3 +53,25 @@ class WorkflowTest(unittest.TestCase):
         for _ in range(3):
             workflow.review(x,"environment",self.file,dict.fromkeys(workflow.ENV_CHECKS,False))
         self.assertEqual(x["stage"],"failed")
+
+    def test_window_drift_blocks_both_stages(self):
+        task = self.task()
+        for stage in ("environment", "portrait"):
+            self.assertIn(str(self.file), workflow.prompt(task, stage, self.file))
+            checks = self.checks(stage)
+            checks["window_view"] = False
+            workflow.review(task, stage, self.file, checks)
+            self.assertEqual(task["stage"], stage)
+            workflow.review(task, stage, self.file, self.checks(stage))
+
+    def test_changed_window_reference_is_rejected(self):
+        task = self.task()
+        self.file.write_bytes(b"different room")
+        with self.assertRaises(ValueError):
+            workflow.prompt(task, "environment")
+
+    def test_old_window_unchecked_task_requires_new_review(self):
+        task = self.task()
+        task["version"] = 4
+        with self.assertRaises(ValueError):
+            workflow.review(task, "environment", self.file, self.checks("environment"))
