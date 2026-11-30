@@ -98,3 +98,5 @@ npx skills add kedoupi/dianping-skills --skill '*'
 [MIT 许可证](LICENSE) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md)。本项目与大众点评、高德无官方关联。
 
 多物件创作支持插花、打扫、做饭、阅读与宠物陪伴。见[交互验收](skills/dianping-assistant/references/environment.md)。
+
+自动水印检查默认开启：优先无水印授权素材；自动局部修复已授权叠层，保留第三方署名和溯源标识。详见 [规则](skills/dianping-assistant/references/watermark.md)。

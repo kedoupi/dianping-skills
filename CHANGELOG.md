@@ -26,3 +26,5 @@
 - Reorganize documentation around first-time users: Chinese default homepage, English counterpart, task-based user manual, progressive setup, and separate developer documentation.
 
 新增按主体、材质和交互关系验收的流程及图像哈希校验。
+
+- Added shared automatic watermark inspection and authorized overlay repair workflow.

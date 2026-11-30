@@ -3,6 +3,9 @@ name: virtual-tryon-assistant
 description: 根据人物参考、服装编号、场景或穿搭条件检索服装、展示搭配并生成写实虚拟试穿、街拍或写真；也可为其他助手提供服装参考。
 ---
 
+## 自动水印检查（所有图片任务默认开启）
+按名称加载 dianping-assistant 的 references/watermark.md 和 scripts/watermark_gate.py；生成前及最终交付前实际识别标记并运行决策，自动局部修复已授权可去除的叠层，保留第三方署名、来源和工具溯源标识。仅文案跳过。
+
 ## 统一环境光照（视觉任务）
 生成或编辑图片前按名称加载 dianping-assistant 的 references/environment.md 与 scripts/environment_engine.py，实际执行适用模式及视觉验收；真实原图光影优先，独立创意场景才按当地时间、地点、天气和太阳位置推导光照。固定住宅继续 HOME V4。仅文案及仅资料调查无需执行图像流程。
 

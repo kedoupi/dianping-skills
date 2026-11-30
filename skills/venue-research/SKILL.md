@@ -3,6 +3,9 @@ name: venue-research
 description: 核实消费场所与具体分店，跨平台检索公开门店资料、菜单、真实环境照片及来源，建立供点评、笔记和私人视觉创作复用的门店档案。
 ---
 
+## 素材水印筛选
+同等匹配与画质下优先无水印授权素材；记录实际可见来源标识，不移除第三方署名。视觉交付遵循 dianping-assistant 的 references/watermark.md。
+
 ## 环境档案交接
 为视觉任务向统一 Environment Engine 提供已核实门店地址、可用经纬度、场景照片与实际观察光源；拍摄时间、窗向和灯具状态未知时留空。真实参考照片的光影优先，不以当前天气覆盖原图。详见 ../dianping-assistant/references/environment.md。
 

@@ -94,3 +94,5 @@
 
 
 统一环境光照的场景选择、限制及实测结果： [Environment Engine](../docs/environment-engine.md)。
+
+所有图片任务默认执行自动水印检查和授权叠层修复，无需额外命令。

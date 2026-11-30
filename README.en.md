@@ -55,3 +55,5 @@ Authentic reviews never fabricate experiences. AI images are identified as creat
 All visual tasks share the [Environment Engine](docs/environment-engine.md), with source-image lighting priority and time-aware creative scene modes.
 
 Multi-subject visual review covers materials, contact, support and scene changes. See [scene review](skills/dianping-assistant/references/environment.md).
+
+Automatic watermark inspection is enabled by default; authorized overlays may be locally repaired while attribution and provenance are preserved.
