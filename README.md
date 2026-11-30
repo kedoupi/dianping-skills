@@ -89,3 +89,7 @@ python3 scripts/doctor.py
 Authentic reviews do not invent experiences. AI illustrations are labeled and kept separate from real photos; nothing is automatically published. Private portraits, private home assets, third-party datasets and credentials are not distributed. Bring authorized assets. Public examples are synthetic, with no private reference material.
 
 Code and documentation: [MIT](LICENSE). See [demo image provenance](docs/assets/README.md). Not affiliated with Dianping or Amap.
+
+## HOME Engine V4
+
+The home diary uses a task ledger, exact-context cache fingerprint, generated lighting prompts and two visual review gates. See [workflow details](docs/home-engine-v4.md).

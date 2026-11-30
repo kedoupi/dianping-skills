@@ -85,3 +85,7 @@ python3 scripts/doctor.py
 真实消费点评不虚构体验；AI 创意图与实拍独立标识，不自动发布。公开源码不包含私人肖像、住宅素材、图库及密钥。公开案例配图是独立生成的合成示意作品，来源见 [图片说明](docs/assets/README.md)。
 
 [MIT 许可证](LICENSE)。与大众点评或高德无官方关联。
+
+## HOME Engine V4
+
+居家日记采用任务状态记录、严格上下文缓存指纹、程序化光照提示词及双阶段视觉验收。详见 [HOME Engine V4](docs/home-engine-v4.md)。

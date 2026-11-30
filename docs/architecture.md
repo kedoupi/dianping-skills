@@ -39,3 +39,6 @@ flowchart TD
 ## 数据与发布
 
 公开仓库保存业务源码、文档和独立公开示例。运行配置、个人肖像、第三方图库及私人住宅资产在授权本地资源或私人插件 overlay 中。部署从已验证 GitHub 源码构建；文档变更不必发布私人插件，业务源码变更按 [维护规范](maintenance.md) 同步。
+
+
+HOME diary V4: [deterministic task workflow and regression case](../docs/home-engine-v4.md).

@@ -36,7 +36,7 @@ def solar_position(timestamp, latitude, longitude):
     az = (math.degrees(math.atan2(math.sin(h),math.cos(h)*math.sin(lat)-math.tan(dec)*math.cos(lat)))+180)%360
     return {"azimuth_deg": round(az,2), "elevation_deg": round(math.degrees(elev),2), "method": "approximate astronomical calculation"}
 
-def weather(timestamp, lat, lon, tz):
+def _weather_once(timestamp, lat, lon, tz):
     day = timestamp.date().isoformat()
     age = (dt.datetime.now(ZoneInfo(tz)).date() - timestamp.date()).days
     host = "archive-api.open-meteo.com/v1/archive" if age > 5 else "api.open-meteo.com/v1/forecast"
@@ -49,11 +49,20 @@ def weather(timestamp, lat, lon, tz):
         key = timestamp.replace(minute=0,second=0,microsecond=0).strftime("%Y-%m-%dT%H:%M")
         i = hourly["time"].index(key)
         result = {f: hourly[f][i] for f in FIELDS}
+        if any(result[f] is None for f in FIELDS):
+            raise ValueError("incomplete weather sample")
         result.update({"status":"model_data","source":"Open-Meteo","sample_time":key,"timezone":tz,"radiation_period":"preceding hour mean",
                        "sunrise":data["daily"]["sunrise"][0],"sunset":data["daily"]["sunset"][0]})
         return result
     except (OSError, ValueError, KeyError, IndexError) as e:
         return {"status":"unavailable","reason":type(e).__name__,"source":"Open-Meteo"}
+
+def weather(timestamp, lat, lon, tz):
+    """Retry once when transport or model data are unavailable."""
+    result = _weather_once(timestamp, lat, lon, tz)
+    if result["status"] != "model_data":
+        result = _weather_once(timestamp, lat, lon, tz)
+    return result
 
 def context(timestamp, lat, lon, room, curtain, lamps, door_open, meteo, rooms=ROOMS):
     if room not in rooms or curtain not in CURTAINS:

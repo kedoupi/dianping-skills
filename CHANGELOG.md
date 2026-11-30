@@ -1,4 +1,8 @@
 # Changelog
+
+## HOME Engine V4
+
+- Added a deterministic home diary task ledger, strict cache fingerprints, weather retry and two-stage review gates.
 ## Unreleased (initial open-source candidate)
 - Port four existing skills and V3.1 workflow; separate private assets and configuration.
 - Add installer, doctor, tests and GitHub CI.

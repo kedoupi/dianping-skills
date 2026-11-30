@@ -89,3 +89,6 @@
 测试模式应列出实际素材、事实来源、检查项和实际重试情况；日常模式则简洁交付。
 
 图片来源与授权：[公开示例图说明](assets/README.md)。
+
+
+HOME diary V4: [deterministic task workflow and regression case](../docs/home-engine-v4.md).

@@ -21,3 +21,6 @@ Text-only skips image generation. Missing optional tool means transparent partia
 5. Deliver the diary and separately identified AI creative imagery; do not present it as documentary photography. Check and retry according to the [home diary specification](../skills/dianping-note/references/home-diary.md).
 
 See [research and implementation details](../docs/home-lighting-research.md).
+
+
+HOME diary V4: [deterministic task workflow and regression case](../docs/home-engine-v4.md).
