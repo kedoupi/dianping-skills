@@ -96,3 +96,5 @@ npx skills add kedoupi/dianping-skills --skill '*'
 真实体验是点评的依据；生成图应明确标识为 AI 创意影像，不能充当真实消费或实拍凭证。用户自行审核和发布。私人素材、密钥和个人配置不随开源仓库分发。公开例图来源见 [图片说明](docs/assets/README.md)。
 
 [MIT 许可证](LICENSE) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md)。本项目与大众点评、高德无官方关联。
+
+多物件创作支持插花、打扫、做饭、阅读与宠物陪伴。见[交互验收](skills/dianping-assistant/references/environment.md)。

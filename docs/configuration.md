@@ -123,3 +123,7 @@ python3 scripts/doctor.py
 ```
 
 检查本地路径、JSON 和可选配置状态，不显示密钥。此脚本不检查宿主实际联网、生图、参考图传入或视觉一致性；运行真实任务并用 /test 验收。
+
+私人宠物档案存放在视觉插件的 skills/dianping-assistant/assets/pets/PET-001/，identity.jpeg 为原始身份照，grooming.png 为已确认的毛发造型。两张图在生图时分别传入。
+
+物件回归可执行 python scripts/sample_object.py "vase flowers" /tmp/object-samples --seed 21（需要 Pillow）。对下载的实物外观做目检，保留同名 JSON 和图片作为固定样本；更换查询和种子抽取其他物件。照片提供形状和材质参考，使用目标场景的光线重新成像。
