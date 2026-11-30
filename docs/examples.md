@@ -122,3 +122,6 @@
 四种独立调用完整说明：[Skill 使用指南](skills/README.md)。
 
 研发人员可查看 [HOME V4 技术实现和回归案例](home-engine-v4.md)。
+
+
+统一环境光照的场景选择、限制及实测结果： [Environment Engine](../docs/environment-engine.md)。

@@ -7,8 +7,9 @@ import datetime as dt
 import json
 import math
 from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import urlopen
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dianping-assistant/scripts"))
+from environment_engine import solar_position, weather
 from zoneinfo import ZoneInfo
 
 ROOMS = {
@@ -21,48 +22,6 @@ ROOMS = {
 }
 FIELDS = ("weather_code", "cloud_cover", "direct_normal_irradiance", "diffuse_radiation", "temperature_2m")
 CURTAINS = ("open", "sheer", "blackout")
-
-def solar_position(timestamp, latitude, longitude):
-    """Approximate solar coordinates using fractional-year equations, north-clockwise."""
-    t = timestamp.astimezone(dt.timezone.utc)
-    hour = t.hour + t.minute / 60 + t.second / 3600
-    year_days = 366 if (dt.date(t.year,12,31).timetuple().tm_yday == 366) else 365
-    g = 2 * math.pi / year_days * (t.timetuple().tm_yday - 1 + (hour - 12) / 24)
-    eq = 229.18 * (.000075 + .001868*math.cos(g) - .032077*math.sin(g) - .014615*math.cos(2*g) - .040849*math.sin(2*g))
-    dec = .006918 - .399912*math.cos(g) + .070257*math.sin(g) - .006758*math.cos(2*g) + .000907*math.sin(2*g) - .002697*math.cos(3*g) + .00148*math.sin(3*g)
-    h = math.radians(((hour*60 + eq + 4*longitude) % 1440)/4 - 180)
-    lat = math.radians(latitude)
-    elev = math.asin(max(-1,min(1,math.sin(lat)*math.sin(dec)+math.cos(lat)*math.cos(dec)*math.cos(h))))
-    az = (math.degrees(math.atan2(math.sin(h),math.cos(h)*math.sin(lat)-math.tan(dec)*math.cos(lat)))+180)%360
-    return {"azimuth_deg": round(az,2), "elevation_deg": round(math.degrees(elev),2), "method": "approximate astronomical calculation"}
-
-def _weather_once(timestamp, lat, lon, tz):
-    day = timestamp.date().isoformat()
-    age = (dt.datetime.now(ZoneInfo(tz)).date() - timestamp.date()).days
-    host = "archive-api.open-meteo.com/v1/archive" if age > 5 else "api.open-meteo.com/v1/forecast"
-    params = {"latitude":lat,"longitude":lon,"timezone":tz,"start_date":day,"end_date":day,
-              "hourly":",".join(FIELDS),"daily":"sunrise,sunset"}
-    try:
-        with urlopen("https://"+host+"?"+urlencode(params),timeout=12) as response:
-            data = json.load(response)
-        hourly = data["hourly"]
-        key = timestamp.replace(minute=0,second=0,microsecond=0).strftime("%Y-%m-%dT%H:%M")
-        i = hourly["time"].index(key)
-        result = {f: hourly[f][i] for f in FIELDS}
-        if any(result[f] is None for f in FIELDS):
-            raise ValueError("incomplete weather sample")
-        result.update({"status":"model_data","source":"Open-Meteo","sample_time":key,"timezone":tz,"radiation_period":"preceding hour mean",
-                       "sunrise":data["daily"]["sunrise"][0],"sunset":data["daily"]["sunset"][0]})
-        return result
-    except (OSError, ValueError, KeyError, IndexError) as e:
-        return {"status":"unavailable","reason":type(e).__name__,"source":"Open-Meteo"}
-
-def weather(timestamp, lat, lon, tz):
-    """Retry once when transport or model data are unavailable."""
-    result = _weather_once(timestamp, lat, lon, tz)
-    if result["status"] != "model_data":
-        result = _weather_once(timestamp, lat, lon, tz)
-    return result
 
 def context(timestamp, lat, lon, room, curtain, lamps, door_open, meteo, rooms=ROOMS):
     if room not in rooms or curtain not in CURTAINS:

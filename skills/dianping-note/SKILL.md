@@ -3,6 +3,9 @@ name: dianping-note
 description: "创作大众点评内容型笔记、城市漫步、餐厅咖啡馆及宠物生活分享；用于吸引点击的标题、封面海报、多图叙事、互动文案，以及真实照片中的固定女性角色合成或替换。"
 ---
 
+## 统一环境光照（视觉任务）
+生成或编辑图片前按名称加载 dianping-assistant 的 references/environment.md 与 scripts/environment_engine.py，实际执行适用模式及视觉验收；真实原图光影优先，独立创意场景才按当地时间、地点、天气和太阳位置推导光照。固定住宅继续 HOME V4。仅文案及仅资料调查无需执行图像流程。
+
 ## 居家心情笔记（优先于门店及多图流程）
 识别 /diary、心情笔记、居家日记及已明确的居家日记会话，读取并执行 references/home-diary.md、scripts/home_lighting.py 和 scripts/home_workflow.py。该模式为独立 AI 创意摄影，不要求真实门店背景；真实心情文案与非实拍影像明确区分。仅文案时不强制生成或查询环境。
 

@@ -81,3 +81,6 @@
 ## 我需要每次指定 Skill 吗？
 
 不需要。统一入口按需求分流；明确要查店、只推荐衣服、只做封面时，也可直接按名称指定。[四个独立 Skill](skills/README.md) 中有更详细的输入和交付规则。
+
+
+统一环境光照的场景选择、限制及实测结果： [Environment Engine](../docs/environment-engine.md)。

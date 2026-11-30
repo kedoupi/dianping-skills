@@ -51,3 +51,5 @@ Then ask for a text-only review based on your real experience. For images, use a
 Authentic reviews never fabricate experiences. AI images are identified as creative, not real photos or proof of visits. Nothing is published automatically. Private reference assets, sensitive configuration and credentials are not distributed. See [image provenance](docs/assets/README.md).
 
 [MIT](LICENSE). Not affiliated with Dianping or Amap.
+
+All visual tasks share the [Environment Engine](docs/environment-engine.md), with source-image lighting priority and time-aware creative scene modes.

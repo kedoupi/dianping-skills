@@ -3,6 +3,9 @@ name: dianping-assistant
 description: 用户提供餐厅、景点、酒店等消费场所的实拍照片、名称、地址或大众点评分享链接，自动生成点评文案和对应图片素材；支持大众点评内容型笔记、封面海报与实景角色替换。
 ---
 
+## 统一环境光照（视觉任务）
+生成或编辑图片前按名称加载 dianping-assistant 的 references/environment.md 与 scripts/environment_engine.py，实际执行适用模式及视觉验收；真实原图光影优先，独立创意场景才按当地时间、地点、天气和太阳位置推导光照。固定住宅继续 HOME V4。仅文案及仅资料调查无需执行图像流程。
+
 ## 居家心情笔记（最高优先分流）
 识别 /diary、心情笔记、居家日记及已明确的日常心情会话，直接调用 dianping-note 的 references/home-diary.md；此模式与真实消费点评独立，不要求店名，不做探店检索。AI 创意图明确标识，不能作为真实生活或消费实拍。
 

@@ -42,3 +42,6 @@ flowchart TD
 
 
 HOME diary V4: [deterministic task workflow and regression case](../docs/home-engine-v4.md).
+
+
+统一环境光照的场景选择、限制及实测结果： [Environment Engine](../docs/environment-engine.md)。

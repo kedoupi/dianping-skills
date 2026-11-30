@@ -45,6 +45,6 @@ class LightingTest(unittest.TestCase):
         x=m.context(t,39.8,116.5,"living","open",[],False,{"status":"test_fixture","direct_normal_irradiance":500},rooms)
         self.assertEqual(x["direct_light"],"blocked_or_diffused")
     def test_weather_failure(self):
-        with patch.object(m,"urlopen",side_effect=OSError("offline")):
+        with patch("environment_engine.urlopen",side_effect=OSError("offline")):
             x=m.weather(dt.datetime(2026,11,30,12,tzinfo=ZoneInfo("Asia/Shanghai")),39.8,116.5,"Asia/Shanghai")
         self.assertEqual(x["status"],"unavailable")

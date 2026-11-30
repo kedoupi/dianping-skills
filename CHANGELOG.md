@@ -1,5 +1,8 @@
 # Changelog
 
+## Environment Engine V1
+- Share solar/weather calculations across home, indoor, outdoor and studio photography; preserve source lighting for edits. Add scenario regression tests and visual review prompts.
+
 ## HOME Engine V4
 
 - Added a deterministic home diary task ledger, strict cache fingerprints, weather retry and two-stage review gates.
