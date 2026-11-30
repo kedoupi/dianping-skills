@@ -1,5 +1,7 @@
 # Dianping Skills
 
+New venue selfies use the local time at the venue by default and support a specified capture time.
+
 **Turn your genuine experiences, everyday thoughts and photos into review and lifestyle-note drafts that you can review yourself.**
 
 An open-source collection of four cooperating Agent Skills for supported AI assistants. No separate hosted app or image API is included.

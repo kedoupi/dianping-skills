@@ -54,3 +54,27 @@ class EnvironmentTest(unittest.TestCase):
         with self.assertRaises(ValueError): e.scene_context("source")
         with self.assertRaises(ValueError): e.scene_context("outdoor",lat=100,lon=1)
         with self.assertRaises(ValueError): e.scene_context("outdoor",timestamp=dt.datetime.now())
+
+    def test_venue_selfie_cli(self):
+        import json
+        import subprocess
+        import tempfile
+        engine = [sys.executable, e.__file__]
+        for setting, hour, daylight in (("outdoor", 23, False), ("outdoor", 10, True), ("indoor", 23, False)):
+            output = subprocess.check_output(engine + ["context", "--venue-selfie", setting,
+                "--timezone", "Asia/Shanghai", "--latitude", "39.818095", "--longitude", "116.546085",
+                "--time", f"2026-11-30T{hour}:20", "--offline"])
+            context = json.loads(output)
+            self.assertEqual(context["reference_role"], "venue_geometry")
+            self.assertEqual(context["daylight"], daylight)
+            self.assertIn("Relight", e.build_prompt(context))
+        with tempfile.TemporaryDirectory() as tmp:
+            target, review = Path(tmp)/"context.json", Path(tmp)/"review.json"
+            target.write_bytes(output)
+            checks = dict.fromkeys(e.CHECKS, True)
+            checks.update(dict.fromkeys(("solar_shadows", "surface_reflections", "venue_geometry", "lamp_plausibility"), True))
+            for observed, expected in ((False, 1), (True, 0)):
+                checks["target_time"] = observed
+                review.write_text(json.dumps(checks))
+                result = subprocess.run(engine + ["review", "--context", target, "--file", review], capture_output=True)
+                self.assertEqual(result.returncode, expected)

@@ -3,6 +3,11 @@ name: dianping-note
 description: "创作大众点评内容型笔记、城市漫步、餐厅咖啡馆及宠物生活分享；用于吸引点击的标题、封面海报、多图叙事、互动文案，以及真实照片中的固定女性角色合成或替换。"
 ---
 
+## 门店自拍时间规则（优先）
+
+新生成的门店私人自拍（含 /review、/note、/photo）先按门头或室内选择 context --venue-selfie outdoor 或 indoor，传入门店经纬度及当地 IANA 时区。默认取运行时当地时间，用户指定时间用 --time。实景参考提供建筑、招牌和透视。按目标时刻统一重照人物、灯具、玻璃、车身与阴影，结合营业时间判断灯光合理性。检查成片后将 target_time、solar_shadows、surface_reflections、venue_geometry、lamp_plausibility 五项布尔值加入原有检查，执行 review --file checks.json --context context.json，REPAIR 时重新生成并复查。原图光影优先条款适用于实拍优化、原图人物替换或明确要求沿用拍摄光照的任务。
+
+
 ## 自动水印检查（所有图片任务默认开启）
 按名称加载 dianping-assistant 的 references/watermark.md 和 scripts/watermark_gate.py；生成前及最终交付前实际识别标记并运行决策，自动局部修复已授权可去除的叠层，保留第三方署名、来源和工具溯源标识。仅文案跳过。
 

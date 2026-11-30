@@ -1,4 +1,9 @@
 # 智能图片模式（auto）
+
+## 门店自拍时间规则（优先）
+
+新生成的门店私人自拍（含 /review、/note、/photo）先按门头或室内选择 context --venue-selfie outdoor 或 indoor，传入门店经纬度及当地 IANA 时区。默认取运行时当地时间，用户指定时间用 --time。实景参考提供建筑、招牌和透视。按目标时刻统一重照人物、灯具、玻璃、车身与阴影，结合营业时间判断灯光合理性。检查成片后将 target_time、solar_shadows、surface_reflections、venue_geometry、lamp_plausibility 五项布尔值加入原有检查，执行 review --file checks.json --context context.json，REPAIR 时重新生成并复查。原图光影优先条款适用于实拍优化、原图人物替换或明确要求沿用拍摄光照的任务。
+
 用于明确要求创意虚构场景或私人实景合成分支，默认按 private-scenes.md 实际输入真实背景，不将固定人物植入用户实拍。生成分支默认一张写实生活方式图片。探店固定人物默认手机前置摄像头自拍，其他视角仅在用户明确指定时使用。私人场景的素材优先规则见 private-scenes.md。
 
 ## 固定参考

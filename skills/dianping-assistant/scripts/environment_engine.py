@@ -105,6 +105,8 @@ def build_prompt(context):
                 "Observed source: " + str(context["source_observation"]))
     rules = ["Scene lighting context (model/creative assumptions, not measurement): " + json.dumps(context, ensure_ascii=False),
              "Use one coherent camera exposure. No unmotivated face fill or invented lights."]
+    if context.get("reference_role") == "venue_geometry":
+        rules.append("Preserve venue architecture, signs and camera perspective. Relight the entire scene for the target local time, including faces, glass, vehicles, shadows and reflections. Treat unverified lamp states as creative assumptions.")
     if context["direct_light"] in ("no_direct_sun", "diffuse_only"):
         rules.append("Do not render sharp direct sunlight or solar cast shadows.")
     if context["daylight"] is False:
@@ -112,7 +114,7 @@ def build_prompt(context):
     if context["degraded"]:
         rules.append("Unknown weather/time/location: do not invent measurements; choose conservative plausible lighting.")
     if mode == "indoor" and context["window_bearing"] is None:
-        rules.append("Unknown window orientation: no precise sunbeam direction; preserve visible scene lighting.")
+        rules.append("Unknown window orientation: no precise sunbeam direction; use the selected scene lighting.")
     if mode == "studio":
         rules.append("Use specified studio lighting, not current outdoor weather.")
     return "\n".join(rules)
@@ -128,7 +130,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
     a = sub.add_parser("context")
-    a.add_argument("--mode", choices=MODES, required=True)
+    route = a.add_mutually_exclusive_group(required=True)
+    route.add_argument("--mode", choices=MODES)
+    route.add_argument("--venue-selfie", choices=("indoor", "outdoor"),
+                       help="Build a new selfie at the venue local time using a structural reference")
     a.add_argument("--timezone")
     a.add_argument("--time")
     a.add_argument("--latitude", type=float)
@@ -141,11 +146,23 @@ def main():
     for name in ("prompt", "review"):
         a = sub.add_parser(name)
         a.add_argument("--file", type=Path, required=True)
+        if name == "review":
+            a.add_argument("--context", type=Path)
     a = p.parse_args()
+    if a.command == "context" and a.venue_selfie:
+        if not a.timezone or a.latitude is None or a.longitude is None:
+            p.error("venue selfie requires venue timezone and coordinates")
+        a.mode = a.venue_selfie
     if a.command == "prompt":
         print(build_prompt(json.loads(a.file.read_text())))
     elif a.command == "review":
-        passed = validate_review(json.loads(a.file.read_text()))
+        checks = json.loads(a.file.read_text())
+        target_passed = True
+        if a.context and json.loads(a.context.read_text()).get("reference_role") == "venue_geometry":
+            for field in ("target_time", "solar_shadows", "surface_reflections", "venue_geometry", "lamp_plausibility"):
+                if checks.pop(field, None) is not True:
+                    target_passed = False
+        passed = validate_review(checks) and target_passed
         print("PASS" if passed else "REPAIR")
         raise SystemExit(0 if passed else 1)
     else:
@@ -159,6 +176,8 @@ def main():
         if a.mode in ("indoor","outdoor") and not a.offline and t and tz and a.latitude is not None:
             c = scene_context(a.mode,t,a.latitude,a.longitude,weather(t,a.latitude,a.longitude,a.timezone),
                               a.window_bearing,a.curtain,a.lamps,a.observation)
+        if a.venue_selfie:
+            c["reference_role"] = "venue_geometry"
         print(json.dumps(c, ensure_ascii=False, indent=2))
 
 if __name__ == "__main__":

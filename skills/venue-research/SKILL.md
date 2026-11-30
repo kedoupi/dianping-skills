@@ -3,6 +3,11 @@ name: venue-research
 description: 核实消费场所与具体分店，跨平台检索公开门店资料、菜单、真实环境照片及来源，建立供点评、笔记和私人视觉创作复用的门店档案。
 ---
 
+## 门店自拍时间规则（优先）
+
+新生成的门店私人自拍（含 /review、/note、/photo）先按门头或室内选择 context --venue-selfie outdoor 或 indoor，传入门店经纬度及当地 IANA 时区。默认取运行时当地时间，用户指定时间用 --time。实景参考提供建筑、招牌和透视。按目标时刻统一重照人物、灯具、玻璃、车身与阴影，结合营业时间判断灯光合理性。检查成片后将 target_time、solar_shadows、surface_reflections、venue_geometry、lamp_plausibility 五项布尔值加入原有检查，执行 review --file checks.json --context context.json，REPAIR 时重新生成并复查。原图光影优先条款适用于实拍优化、原图人物替换或明确要求沿用拍摄光照的任务。
+
+
 ## 素材水印筛选
 同等匹配与画质下优先无水印授权素材；记录实际可见来源标识，不移除第三方署名。视觉交付遵循 dianping-assistant 的 references/watermark.md。
 
