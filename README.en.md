@@ -43,7 +43,7 @@ Then ask for a text-only review based on your real experience. For images, use a
 - [Examples](docs/examples.md): owner cases and labeled illustrations.
 - [Four independent skill guides](docs/skills/README.md).
 - [Resource configuration](docs/configuration.md).
-- [Developer documentation](docs/README.md): architecture, workflow, HOME research/V4 implementation, maintenance and tests.
+- [Developer documentation](docs/README.md): architecture, workflow, shared Environment Engine, HOME V4, maintenance and tests.
 - [Contributing](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
 
 ## Privacy and license

@@ -2,6 +2,7 @@
 
 ## Environment Engine V1
 - Share solar/weather calculations across home, indoor, outdoor and studio photography; preserve source lighting for edits. Add scenario regression tests and visual review prompts.
+- Complete user guides for all four skills, configuration, architecture, workflow, examples and cloud deployment verification.
 
 ## HOME Engine V4
 

@@ -2,6 +2,8 @@
 
 The motivating development case was a quiet morning-at-home diary: an earlier run reused a nighttime lighting reference when the weather query had been skipped. The correction retrieved a matching morning weather sample and generated a fresh sheer-curtain daylight scene before generating the portrait. No private image or personal location is distributed.
 
+The HOME lighting adapter now imports shared solar and weather calculations from the [Environment Engine](environment-engine.md). Install the cooperating skills together. The HOME-specific task ledger and cache behavior are unchanged.
+
 ## Runtime contract
 
 1. Run the lighting calculator online and save context JSON; retry once, then try host weather. Explicitly mark unavailable or unverified weather as degraded.

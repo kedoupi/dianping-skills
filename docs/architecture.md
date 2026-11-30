@@ -10,11 +10,13 @@ flowchart TD
  A --> V["venue-research"]
  A --> N["dianping-note"]
  A --> C["virtual-tryon-assistant"]
- N --> L["home_lighting.py"]
- V --> Q["事实与素材检查"]
- N --> Q
- C --> Q
- L --> N
+ A --> E["共享环境引擎"]
+ V --> E
+ N --> E
+ C --> E
+ N --> L["HOME V4 房间适配"]
+ L --> E
+ E --> Q["事实与素材检查"]
  Q --> O["文案与独立影像"]
 ```
 
@@ -26,7 +28,8 @@ flowchart TD
 | 门店 | skills/venue-research | 准确分店、来源可信度、授权背景 |
 | 笔记 | skills/dianping-note | 多图内容、创意封面、居家心情模式 |
 | 视觉 | skills/virtual-tryon-assistant | 授权身份参考、服装、表情 |
-| 光照 | skills/dianping-note/scripts/home_lighting.py | 近似太阳位置、天气查询与房间光源参数 |
+| 共享环境 | skills/dianping-assistant/scripts/environment_engine.py | 太阳、天气、场景策略、提示与视觉检查记录 |
+| 固定住宅 | skills/dianping-note/scripts/home_lighting.py、home_workflow.py | 房间光源、缓存与阶段验收，复用共享计算 |
 | 运维 | scripts | 安装、doctor、源码哈希清单 |
 | 回归 | tests | 软件层确定性测试，不等同于生图视觉测试 |
 

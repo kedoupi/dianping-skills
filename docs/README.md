@@ -18,6 +18,7 @@
 - [架构](architecture.md)：模块职责、数据与协作关系。
 - [执行工作流](../workflows/overview.md)：意图分流、事实与图片验收。
 - [居家光照技术研究](home-lighting-research.md)：技术选型、模型、实验。
+- [统一环境光照引擎](environment-engine.md)：所有视觉任务的模式、计算、实测和边界。
 - [HOME Engine V4](home-engine-v4.md)：状态、缓存、双阶段验收和回归测试。
 - [维护规范](maintenance.md)：源码与私人插件发布一致性。
 - [贡献指南](../CONTRIBUTING.md)、[安全说明](../SECURITY.md)、[更新日志](../CHANGELOG.md)。

@@ -1,4 +1,4 @@
-# Workflow V3.2
+# Project workflow
 The four SKILL.md files and their references are the detailed implementation.
 
 1. Route intent: explicit command overrides defaults; bare venue → review; /diary or established home-diary context → home creative diary. Add photos to an existing event without resetting theme or outfit.
@@ -6,9 +6,10 @@ The four SKILL.md files and their references are the detailed implementation.
 3. Review: 100–200 Chinese characters as appropriate, real experience only; if none, a draft to confirm, never default positive review.
 4. Note: 120–300 characters, title, body, interactive question, 3–6 tags, cover, actual photos, separate private character image where possible.
 5. Photo/replace: actual references for identity, clothing, expression, scene; protect background and non-target people/pets; preserve light and camera; complete visible body and hands; no random replacement if identity missing.
-6. Quality: verify factual claims and copy, visual references, source, identity, outfit, anatomy, lighting, background, cover text. PASS deliver; REPAIR local change; REGENERATE from originals; DEGRADED disclose remaining defects. Bounded retries, retain best candidate.
-7. Deliver copyable text and actual requested images; distinguish AI from real photos. No automatic publication.
-8. /test records actual sources, grades, IDs, reference inputs, checks, failures, actual retries, result. No simulated pass.
+6. Environment: source-image edits preserve original lighting; time-aware creative indoor/outdoor scenes use shared solar/weather calculations; studio uses specified lighting. HOME V4 adds strict cache and staged review.
+7. Quality: verify factual claims and copy, visual references, source, identity, outfit, anatomy, lighting, background, cover text. PASS deliver; REPAIR local change; REGENERATE from originals; DEGRADED disclose remaining defects. Bounded retries, retain best candidate.
+8. Deliver copyable text and actual requested images; distinguish AI from real photos. No automatic publication.
+9. /test records actual sources, grades, IDs, reference inputs, checks, failures, actual retries, result. No simulated pass.
 
 Text-only skips image generation. Missing optional tool means transparent partial execution, not fictitious success.
 

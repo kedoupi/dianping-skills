@@ -1,6 +1,6 @@
 # 居家心情笔记：环境光照与手机摄影研究
 
-**研究日期：2026-11-30 · 当前实现：HOME Engine V4（[工作流升级](home-engine-v4.md)）**
+**研究日期：2026-11-30 · 当前实现：HOME Engine V4（[工作流升级](home-engine-v4.md)，共用[环境引擎](environment-engine.md)的太阳及天气计算）**
 
 本文记录居家心情笔记的研究背景、技术选型、设计决策、实际实现及验收边界。它不是建筑施工图、精确光照仿真报告或真实拍摄记录。运行规则以 [home-diary.md](../skills/dianping-note/references/home-diary.md) 为准。
 

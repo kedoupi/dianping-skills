@@ -106,11 +106,17 @@ rooms 可选，用于覆盖脚本默认窗向、灯具和相邻借光设定；�
 
 [实际案例](examples.md#3-项目所有者案例居家心情日记) · [光照研究](home-lighting-research.md) · [V4 实现](home-engine-v4.md)。
 
-## 5. 宿主不支持环境变量怎么办？
+## 5. 其他摄影场景的光照参数
+
+不需要额外 API Key。室内、户外创意摄影使用用户确认的地点与当地时区；指定时间优先。Open-Meteo 模型查询失败会重试，仍不可用时明确降级。窗向、窗帘及灯具状态仅按已知信息或明确创作假设输入；不知道就留空。原图编辑保留原有曝光，棚拍按指定灯光。
+
+例如：「在北京，今天下午三点，生成一张独立 AI 公园自拍，按天气和太阳方向处理光线」。详见 [共享环境引擎](environment-engine.md)。
+
+## 6. 宿主不支持环境变量怎么办？
 
 可在已安装 Skill 的私人 assets/resource-config.json 中配置同名键，路径相对于配置文件或明确项目目录；授权数据集可使用合法 HTTPS JSON。也可使用对应 Skill 私有 assets/portrait.webp、costumes.json、expressions.json 作为备用。显式项目上传优先。
 
-## 6. 检查是否配置成功
+## 7. 检查是否配置成功
 
 ```sh
 python3 scripts/doctor.py

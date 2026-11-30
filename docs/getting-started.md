@@ -46,7 +46,7 @@ python3 /path/to/dianping-skills/scripts/install.py --agent codex
 python3 /path/to/dianping-skills/scripts/doctor.py
 ```
 
-Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /path/to/skills`。默认安装在当前项目的 .agents/skills 或 .claude/skills；加 `--global` 使用用户主目录（需确认宿主支持该目录）。Python 3.9+ 用于居家太阳位置脚本。安装器不覆盖原有 Skill。已有版本通过宿主或标准安装器的更新机制维护，先保护自己的私人配置。
+Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /path/to/skills`。默认安装在当前项目的 .agents/skills 或 .claude/skills；加 `--global` 使用用户主目录（需确认宿主支持该目录）。Python 3.9+ 用于共享环境计算和居家状态管理。安装器不覆盖原有 Skill。已有版本通过宿主或标准安装器的更新机制维护，先保护自己的私人配置。
 
 ## 第三步：第一次对话（不需要额外配置）
 
@@ -77,7 +77,7 @@ Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /p
 | 没有生成图 | 检查宿主图片工具及实际参考输入；无法生图时如实获取文案 |
 | 查不到店铺或照片 | 核对分店、使用合法可得来源；不要把相似门店当本店 |
 | 想固定某个角色或家庭背景 | [配置授权参考](configuration.md)，缺失时不会保证身份或房间一致 |
-| 想确认光照是否正确 | 用 `/test /diary …`，检查实际天气、时间及视觉验收 |
+| 想确认光照是否正确 | 用 `/test /photo …` 或 `/test /diary …`，检查场景模式、实际天气、时间和视觉验收；源图编辑无需当前天气 |
 | 想指定某个 Skill | [独立使用指南](skills/README.md) |
 
 下一步：[使用手册：按需求选择任务](usage.md)。

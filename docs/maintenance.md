@@ -14,3 +14,11 @@ Read documentation as a first-time user: what the project does → example outpu
 - Research: record alternatives, implementation versus proposed features, limitations, sources and observed test results under docs; distinguish manual visual checks from automated tests.
 - Demo images: use redistributable independent public assets, include visible AI provenance in accompanying documentation, and never copy private assets into the public repository.
 - Documentation-only commits: verify remote readback and relative links; if skills/ is unchanged, no private plugin release is needed.
+
+## 2026-11-30 cloud deployment verification
+
+- Business source revision: `2983c7c781542436b44357cbbb380ec2af6cde47`.
+- Dianping Assistant 1.29.0: all 15 expected business files match the cloud-installed copies byte for byte.
+- Virtual Try-on Assistant 1.11.0: all six expected business files (including shared support) match the cloud-installed copies byte for byte.
+- Private assets and configuration are not compared to public source and are not distributed.
+- The next documentation-only revision leaves business source unchanged. A cloud task must use the loaded current source, not an older cached release; verify on subsequent releases.
