@@ -19,6 +19,9 @@ def report():
         result[k] = state
     for k in ("COSTUME_IMAGE_BASE_TO", "COSTUME_IMAGE_BASE_MI", "EXPRESSION_IMAGE_BASE_OT", "EXPRESSION_IMAGE_BASE_I"):
         result[k] = "configured" if os.getenv(k) else "optional: unset"
+    home = os.getenv("HOME_ASSET_DIR")
+    names = ("profile.json", "layout.png", "living.png", "bedroom.png", "kitchen.png", "bathroom.png", "dining.png", "wardrobe.png")
+    result["HOME_ASSET_DIR"] = ("readable" if all((Path(home)/n).is_file() for n in names) else "missing assets") if home else "optional: unset"
     return result
 if __name__ == "__main__":
     print(json.dumps(report(), indent=2))

@@ -23,3 +23,7 @@ Key 不存在时使用合法公开搜索，不打印 Key。配置后运行 pytho
 
 ## Private resource overlay
 A host that cannot inject environment variables can provision its own authorized assets/resource-config.json inside the installed skill. This is deployment configuration, not source. Keys use the same names as the table; paths are relative to the configuration file unless absolute. A dataset key may point to an authorized HTTPS JSON source. Explicit project uploads take priority. Optional local assets/portrait.webp, costumes.json and expressions.json are fallback resources. Never publish the private overlay or assets.
+
+## 居家心情笔记（创意模式）
+
+设置 HOME_ASSET_DIR 指向授权私人住宅资产目录，包含 profile.json 和六个房间 PNG 参考，亦可放入 dianping-note/assets/home。profile.json 保存地点、时区、虚拟房屋编号及房间文件映射；不将其或私人图片提交到仓库。环境脚本使用 Open-Meteo 并可离线返回明确未知的天气状态；室内光源参数均为模拟。参见 skills/dianping-note/references/home-diary.md。创意图片标识为非实拍。

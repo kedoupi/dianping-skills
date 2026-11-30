@@ -4,3 +4,6 @@
 - Add installer, doctor, tests and GitHub CI.
 - Platform runtime validation pending.
 - Establish single-source maintenance and private resource overlay for installed plugins.
+
+## 2026-11-30
+- Add explicit home diary creative mode, approximate solar position and optional Open-Meteo context, fixed-room multi-light assumptions, reference-first image workflow and acceptance checks.
