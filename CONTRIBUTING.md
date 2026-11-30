@@ -1,19 +1,25 @@
-# Contributing / 贡献说明
+# 贡献指南 / Contributing
 
-Thank you for contributing. The project welcomes portable workflows, bug fixes, documentation, and clearly identified public demos.
+欢迎贡献新的流程、功能修复、使用文档和可公开展示的 AI 示例。感谢你帮助改进这个项目。
 
-## Report an issue
+## 提交问题
 
-Open a [GitHub issue](https://github.com/kedoupi/dianping-skills/issues) with the host and version, minimal reproduction, expected/actual behavior, and redacted evidence. Never upload personal references, credentials or private datasets to a public issue. For sensitive reports see [SECURITY.md](SECURITY.md).
+在 [GitHub Issues](https://github.com/kedoupi/dianping-skills/issues) 提供：
 
-## Make a change
+- 使用的 AI 客户端及版本。
+- 最小复现指令、涉及的 Skill。
+- 预期行为、实际行为及脱敏证据。
 
-1. Fork or create a topic branch from main.
-2. Inspect [architecture](docs/architecture.md), [workflow](workflows/overview.md), and the affected Skill.
-3. Preserve genuine-experience handling, reference provenance, clear AI-image identification, portability and bounded recovery. Do not auto-publish.
-4. Add deterministic tests when behavior changes. Document actual host/visual testing separately.
-5. Update both READMEs, relevant docs/examples and CHANGELOG when public functionality changes.
-6. Open a pull request explaining what changed, tests executed and limitations.
+不要提交私人照片、配置、密钥或第三方图库。涉及敏感信息的问题请参见 [安全说明](SECURITY.md)。
+
+## 提交改动
+
+1. 从 main 创建独立分支或 Fork。
+2. 阅读 [架构](docs/architecture.md)、[工作流](workflows/overview.md) 和受影响的 Skill 源码。
+3. 保持真实体验规则、素材来源、AI 图标识、可移植性和有限重试机制；不自动发布点评。
+4. 修改行为时补充测试；宿主与视觉测试单独说明。
+5. 功能改变时同步中英文首页、用户手册、相关示例和 CHANGELOG。技术细节写入开发文档，避免堆在首页。
+6. 提交 Pull Request，说明变更、真实执行的测试及未验证项。
 
 ```sh
 python3 -m unittest discover -s tests -v
@@ -21,6 +27,6 @@ python3 scripts/doctor.py
 git diff --check
 ```
 
-Public demonstration images must be authorized for redistribution and have a provenance note. Do not submit private assets as examples. CI tests code/install behavior; it cannot certify every host's image-generation behavior.
+公开示例图必须有再分发授权，并在文档中注明来源和 AI 性质。CI 检查软件和安装行为，不能保证所有客户端的视觉表现。
 
-Maintainers: follow [single-source deployment](docs/maintenance.md).
+维护者须遵循 [单一源码部署规范](docs/maintenance.md)。

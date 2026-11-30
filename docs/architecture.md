@@ -1,6 +1,6 @@
 # 架构 / Architecture
 
-[首页](../README.zh-CN.md) · [工作流](../workflows/overview.md)
+[首页](../README.md) · [工作流](../workflows/overview.md)
 
 本项目不是独立运行的 SaaS 或图片 API。四个 Agent Skills 定义工作行为，宿主提供模型、搜索、文件和生图能力。可选 Python 脚本执行确定性的安装检查、POI 查询以及环境计算。
 

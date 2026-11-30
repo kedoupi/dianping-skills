@@ -1,95 +1,94 @@
-# Dianping Skills · 大众点评助手
+# 大众点评助手 · Dianping Skills
 
-Four open-source Agent Skills for genuine local-business reviews, illustrated lifestyle notes, fixed-home creative diaries and virtual styling. Write in your own words, keep real experiences separate from AI-created imagery, and let an Agent handle the workflow.
+**把真实消费体验、生活感受和照片，整理成可以自己审核发布的点评与生活笔记。**
 
-[中文文档](README.zh-CN.md) · [Quick start](docs/getting-started.md) · [Examples](docs/examples.md) · [Architecture](docs/architecture.md)
+这是一套开源 AI 助手工作流。你可以在支持 Agent Skills 的工具里使用它：说一句自己的感受、发一张照片，或者提供想调查的门店名称，不需要自己编写提示词。
 
-[![CI](https://github.com/kedoupi/dianping-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/kedoupi/dianping-skills/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[快速开始](docs/getting-started.md) · [怎么使用](docs/usage.md) · [实际案例](docs/examples.md) · [English](README.en.md)
 
-## What can it do?
+[![CI](https://github.com/kedoupi/dianping-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/kedoupi/dianping-skills/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-| Task | Example instruction | Output |
+## 你可以用它做什么？
+
+| 我想…… | 直接告诉助手 | 会得到什么 |
 |---|---|---|
-| Authentic review | `/review Actual experience: ribs tasted good, room was noisy; text only` | Natural review based on supplied experience |
-| Illustrated note | `/note Write a quiet café note using my uploaded photos` | Title, body, tags, cover and selected real photos |
-| Home diary | `/diary I feel tired and want a peaceful day at home` | Mood-based copy and optional labeled AI creative imagery |
-| Private photography | `/photo Create a private creative portrait from my authorized references` | Separate creative composition |
-| Virtual styling | Give the try-on skill an authorized adult portrait and outfit reference | Outfit selection and virtual try-on |
-| Venue research | Give an exact venue name, address or link | Verifiable branch facts, sources and scene provenance |
+| 写一条点评 | 吃了排骨，整体不错，就是有点吵 | 基于真实感受的点评草稿 |
+| 发一篇图文笔记 | 根据这几张照片写一篇探店笔记 | 标题、正文、话题、封面及配图 |
+| 先了解一家店 | 查一下这家店的资料和环境 | 核实后的资料、来源和可用素材 |
+| 记录今天的心情 | 今天有点累，想安静地待一会儿 | 生活随笔及可选 AI 创意影像 |
+| 看一套衣服的搭配效果 | 根据人物和服装参考图试穿 | 使用授权参考的虚拟穿搭效果 |
+| 做私人创意摄影 | 用我提供的参考做一张居家创意图 | 独立标识的 AI 创意影像 |
 
-## Examples at a glance
+只想写文字？加上「仅文案」。只想收集资料、推荐穿搭或制作封面？也可以单独执行，不用跑完整流程。
 
-| Home lighting study | Virtual outfit concept |
-|---|---|
-| ![AI illustration: same fictional living room under three lighting conditions](docs/assets/cases/home-daylight-comparison.jpg) | ![AI illustration: fictional outfit and model](docs/assets/tryon-demo.jpg) |
-| Morning, midday and night lighting comparison | Garment/reference concept vs. illustrated outfit |
+## 看看效果
 
-**Left: actual owner-authorized AI development test; right: independent public AI styling illustration. Neither is documentary photography.** See [case studies, inputs and expected outputs](docs/examples.md), including the owner’s actual home-diary development case.
+### 真实体验 → 点评
 
-## Install
+**作者实际输入：** 徐家屯铁锅炖（亦庄店），吃了排骨，整体不错，环境有点吵，仅文案。
 
-Tell your Agent:
+**文案示例：** 这次吃的是排骨，整体还不错。就是店里有点吵，想安静聊天的话可能不太合适。单纯想吃顿饭，我觉得还是可以的。
 
-> Install all four skills from https://github.com/kedoupi/dianping-skills, read the configuration guide, and run the doctor script.
+不需要提供模板，也不会替你编造价格、排队或服务体验。
 
-Or use the standard skills CLI (Node.js and network required):
+### 图文笔记与虚拟试穿
+
+<img src="docs/assets/note-cover-demo.jpg" alt="独立 AI 生活笔记封面示例" width="260"> <img src="docs/assets/tryon-demo.jpg" alt="独立 AI 虚拟试穿概念图" width="390">
+
+左：独立 AI 主题封面示意；右：虚拟试穿概念示意。两张均为非实拍公开示例；历史案例的原始个人参考不公开。
+
+### 固定房间 → 多种光线
+
+![作者实际完成的三种光照测试，均为 AI 创意影像](docs/assets/cases/home-daylight-comparison.jpg)
+
+固定空间下的早晨、中午、夜间创意测试；结合地点、时间、天气、窗向、窗帘及灯具推导光照条件。图像仍可能存在光影偏差。
+
+[查看所有案例，包括探店、门店调查和虚拟试穿 →](docs/examples.md)
+
+## 三步开始使用
+
+**1. 安装到你已有的 AI 助手。** 例如，对支持 Agent Skills 的助手发送：
+
+> 帮我安装 https://github.com/kedoupi/dianping-skills 中的全部四个 Skill，检查可用能力，然后教我使用。
+
+也可以用终端安装（需要 Node.js 和网络）：
 
 ```sh
 npx skills add kedoupi/dianping-skills --skill '*'
 ```
 
-From a local checkout (run in your target project, invoke the script by its checkout path):
+**2. 发第一条需求。** 推荐先从不需要图片工具的任务开始：
 
-```sh
-python3 /path/to/dianping-skills/scripts/install.py --agent codex
-python3 /path/to/dianping-skills/scripts/doctor.py
-```
+> 帮我写条点评：吃了排骨，整体不错，就是有点吵。仅文案。
 
-For Claude Code use `--agent claude-code`; for other hosts, use an explicit `--target` accepted by the host. The installer will not overwrite existing skills. See the [installation and update guide](docs/getting-started.md) and [tested compatibility](docs/compatibility.md). A skill loader alone does not provide search or image tools.
+**3. 需要图片时，再上传授权照片或配置个人参考素材。** 门店调查需要联网搜索；图片功能需要宿主支持参考图的生图/编辑工具。普通文案不需要额外 API Key。
 
-## Four cooperating skills
+本项目不是一个独立网站、App 或通用生图 API，也不会自动登录或发布点评。详见 [安装指南](docs/getting-started.md)、[支持的环境](docs/compatibility.md)。
 
-| Skill | Responsibility |
+## 文档导航
+
+| 我现在需要 | 去哪里 |
 |---|---|
-| [dianping-assistant](skills/dianping-assistant/SKILL.md) | Intent routing, authentic review and delivery |
-| [venue-research](skills/venue-research/SKILL.md) | Branch verification and public source research |
-| [dianping-note](skills/dianping-note/SKILL.md) | Notes, covers, photo editing and home diaries |
-| [virtual-tryon-assistant](skills/virtual-tryon-assistant/SKILL.md) | Authorized references, wardrobe, expressions and private photography |
+| 首次安装、确认是否能用 | [快速开始](docs/getting-started.md) |
+| 不知道该怎么说、想看完整指令 | [使用手册](docs/usage.md) |
+| 想看真实案例和图文效果 | [案例库](docs/examples.md) |
+| 只使用其中某项能力 | [四个 Skill 独立使用](docs/skills/README.md) |
+| 配个人服装、表情、住宅或地图资源 | [资源配置](docs/configuration.md) |
+| 开发、研究、贡献或维护 | [开发者文档入口](docs/README.md#开发者) |
 
-See the [four standalone Skill guides](docs/skills/README.md) for direct invocation, inputs, outputs, and limitations. Install all four for full collaboration. The workflow uses host-provided search and image-generation/editing tools, not a bundled hosted image API.
+## 关于四个 Skill
 
-## Fixed-home lighting
+你不需要记住这些名称：统一入口会根据你的需求协调它们。也可以明确指定独立执行。
 
-The Python 3.9+ lighting script estimates solar position and combines weather-model data, window bearings, curtains, door state and configured indoor lamps. It produces context JSON for the Agent, not a rendered photograph.
+| 模块 | 职责 |
+|---|---|
+| [点评助手](docs/skills/dianping-assistant.md) | 写点评、任务分流、修改及交付 |
+| [门店调查](docs/skills/venue-research.md) | 核对分店与可信素材 |
+| [笔记助手](docs/skills/dianping-note.md) | 封面、多图、实拍优化、居家日记 |
+| [虚拟试穿](docs/skills/virtual-tryon-assistant.md) | 授权人物、服装、表情与摄影 |
 
-```sh
-python3 skills/dianping-note/scripts/home_lighting.py --latitude 39.9 --longitude 116.4 --timezone Asia/Shanghai --room living --curtain sheer --offline
-```
+## 使用与隐私
 
-Provide your own authorized room references via `HOME_ASSET_DIR`. [Research and implementation](docs/home-lighting-research.md) explains data sources, limitations and visual tests. Weather data are model estimates; indoor geometry and lamp states are assumptions.
+真实体验是点评的依据；生成图应明确标识为 AI 创意影像，不能充当真实消费或实拍凭证。用户自行审核和发布。私人素材、密钥和个人配置不随开源仓库分发。公开例图来源见 [图片说明](docs/assets/README.md)。
 
-## Documentation
-
-- [Getting started](docs/getting-started.md) — installation, updates and commands.
-- [Examples](docs/examples.md) — inputs, output samples, image gallery and owner case study.
-- [Configuration](docs/configuration.md) — optional resources and environment variables.
-- [Architecture](docs/architecture.md) and [workflow](workflows/overview.md) — routing, data and visual quality checks.
-- [Compatibility](docs/compatibility.md) — verified and untested hosts.
-- [Contributing](CONTRIBUTING.md), [maintenance](docs/maintenance.md), [changelog](CHANGELOG.md).
-
-## Development
-
-```sh
-python3 -m unittest discover -s tests -v
-python3 scripts/doctor.py
-```
-
-## Privacy and license
-
-Authentic reviews do not invent experiences. AI illustrations are labeled and kept separate from real photos; nothing is automatically published. Private portraits, private home assets, third-party datasets and credentials are not distributed. Bring authorized assets. Public examples are synthetic or owner-authorized AI test outputs; source portraits, private scene assets and configurations are excluded.
-
-Code and documentation: [MIT](LICENSE). See [demo image provenance](docs/assets/README.md). Not affiliated with Dianping or Amap.
-
-## HOME Engine V4
-
-The home diary uses a task ledger, exact-context cache fingerprint, generated lighting prompts and two visual review gates. See [workflow details](docs/home-engine-v4.md).
+[MIT 许可证](LICENSE) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md)。本项目与大众点评、高德无官方关联。

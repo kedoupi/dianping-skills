@@ -1,6 +1,6 @@
 # 四个 Skill 独立使用指南
 
-[首页](../../README.zh-CN.md) · [案例](../examples.md) · [安装](../getting-started.md)
+[首页](../../README.md) · [案例](../examples.md) · [安装](../getting-started.md)
 
 无需理解内部工作流就能使用。安装全部四个 Skill 后，直接说「使用某个 Skill，完成某项任务」即可；也可使用宿主支持的 Skill 选择方式。以下是文本调用示例，不假定客户端支持原生斜杠菜单。
 

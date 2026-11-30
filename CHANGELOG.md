@@ -18,3 +18,5 @@
 - Add anonymized owner development case and four independently generated, labeled public illustrations with provenance.
 
 - Add standalone guides for all four Skills and real owner-input cases; showcase four authorized actual AI lighting test outputs with provenance and limitations.
+
+- Reorganize documentation around first-time users: Chinese default homepage, English counterpart, task-based user manual, progressive setup, and separate developer documentation.
