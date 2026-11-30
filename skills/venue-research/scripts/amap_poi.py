@@ -15,6 +15,16 @@ def resolve_key():
     if key:
         return key
     config = os.environ.get("DIANPING_PRIVATE_CONFIG")
+    if not config:
+        sources = Path.cwd() / "project_sources"
+        if not sources.is_dir():
+            return ""
+        matches = [p for p in sources.iterdir()
+                   if re.fullmatch(r"(?:[0-9]+-)?dianping-private\.json", p.name)
+                   and p.is_file() and not p.is_symlink()]
+        if len(matches) > 1:
+            raise ValueError("Multiple project configurations; select one explicitly")
+        config = matches[0] if matches else None
     if config:
         data = json.loads(Path(config).expanduser().read_text(encoding="utf-8"))
         if not isinstance(data, dict):

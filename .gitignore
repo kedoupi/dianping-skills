@@ -5,3 +5,6 @@ private/
 output/
 __pycache__/
 *.pyc
+
+dianping-private.json
+[0-9]*-dianping-private.json

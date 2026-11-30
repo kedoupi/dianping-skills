@@ -31,6 +31,22 @@ class AmapLookupTest(unittest.TestCase):
                 config.write_text("invalid")
                 self.assertEqual(amap.lookup(None, "venue", None)["api_status"], "config_error")
 
+    def test_project_config_in_fresh_process(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as root:
+            sources = Path(root) / "project_sources"
+            sources.mkdir()
+            config = sources / "03-dianping-private.json"
+            config.write_text('{"AMAP_WEB_SERVICE_KEY":"fixture"}')
+            code = ("import sys; sys.path.insert(0, sys.argv[1]); import amap_poi; "
+                    "sys.exit(0 if amap_poi.resolve_key() == 'fixture' else 1)")
+            command = [sys.executable, "-c", code, str(Path(amap.__file__).parent)]
+            subprocess.run(command, cwd=root, env={}, check=True)
+            (sources / "dianping-private.json").write_text("{}")
+            with patch.object(Path, "cwd", return_value=Path(root)), patch.dict(os.environ, {}, clear=True):
+                with self.assertRaises(ValueError):
+                    amap.resolve_key()
+
     def test_api_outcomes(self):
         for response, status in [
             ({"status":"0","infocode":"10001"}, "api_error"),

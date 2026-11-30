@@ -131,3 +131,5 @@ python3 scripts/doctor.py
 ### 高德短链与私有配置
 
 配置宿主环境变量 AMAP_WEB_SERVICE_KEY，或让 DIANPING_PRIVATE_CONFIG 指向仓库以外、仅当前用户可读的 JSON 文件（同名字符串字段）。环境变量优先。跨环境安装需分别挂载私有配置。执行 `python3 skills/venue-research/scripts/amap_poi.py --share 高德短链 --report` 可查看门店 ID、API 状态和手机网页入口。只有成功的 API 响应才能判断该次返回的照片数量；相册访问及图片用途仍需逐张核验。
+
+在仅自己可访问的 ChatGPT 项目，可将 dianping-private.json 添加到项目文件，内容为一个 JSON 对象，键名 AMAP_WEB_SERVICE_KEY，值为自己的 Web 服务 Key。项目成员能够读取该文件，分享前请移除。项目内新对话从当前项目根目录运行查询脚本时会自动识别宿主挂载的文件。项目外对话需要单独配置。
