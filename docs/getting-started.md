@@ -46,7 +46,7 @@ python3 /path/to/dianping-skills/scripts/install.py --agent codex
 python3 /path/to/dianping-skills/scripts/doctor.py
 ```
 
-Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /path/to/skills`。默认安装在当前项目的 .agents/skills 或 .claude/skills；加 `--global` 使用用户主目录（需确认宿主支持该目录）。Python 3.9+ 用于共享环境计算和居家状态管理。安装器不覆盖原有 Skill。已有版本通过宿主或标准安装器的更新机制维护，先保护自己的私人配置。
+Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /path/to/skills`。默认安装在当前项目的 .agents/skills 或 .claude/skills；加 `--global` 使用用户主目录（需确认宿主支持该目录）。Python 3.9+ 用于共享环境计算和居家状态管理。Windows 没有系统时区数据，还需运行 `python -m pip install -r /path/to/dianping-skills/requirements.txt`；其他系统通常不需要额外安装。安装器不覆盖原有 Skill。已有版本通过宿主或标准安装器的更新机制维护，先保护自己的私人配置。
 
 ## 第三步：第一次对话（不需要额外配置）
 
