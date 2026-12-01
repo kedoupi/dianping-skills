@@ -5,7 +5,7 @@ description: 根据人物参考、服装编号、场景或穿搭条件检索服�
 
 ## 笔记门店人物图的光照（优先）
 
-本节只用于 /note 新生成的真实门店人物图；/review 私人图和真实门店的 /photo 一律按 dianping-assistant 的 references/image-task.md 执行。先按门头或室内运行 environment_engine.py context --venue-selfie outdoor 或 indoor，传入本店经纬度及当地 IANA 时区；用户说了到店时间就用 --time，没说才用现在。返回 3 时原样显示信息并停下图片。实景参考只提供建筑、招牌、空间和材质，光影按目标时刻统一重照。成片检查写齐原有七项及 target_time、solar_shadows、surface_reflections、venue_geometry、lamp_plausibility，执行 review --file checks.json --context context.json；没有太阳阴影时，确认未出现错误日照阴影后 solar_shadows 记 true。实拍优化、原图替换和明确沿用原光照用 source。
+本节只用于 /note 新生成的真实门店人物图；/review 私人图和真实门店的 /photo 一律按 dianping-assistant 的 references/image-task.md 执行。先按门头或室内运行 environment_engine.py context --venue-selfie outdoor 或 indoor，传入本店经纬度及当地 IANA 时区，并用 --weather-state 指向这张图专用的新状态文件（放在私有任务目录）；用户说了到店时间就用 --time，没说才用现在。返回 3 时原样显示信息并停下图片；只有信息中带 weather_request 时，才可按 dianping-assistant 的 references/environment.md 代取门店天气。实景参考只提供建筑、招牌、空间和材质，光影按目标时刻统一重照。成片检查写齐原有七项及 target_time、solar_shadows、surface_reflections、venue_geometry、lamp_plausibility，执行 review --file checks.json --context context.json；没有太阳阴影时，确认未出现错误日照阴影后 solar_shadows 记 true。实拍优化、原图替换和明确沿用原光照用 source。
 
 
 ## 自动水印检查（所有图片任务默认开启）
@@ -18,7 +18,7 @@ description: 根据人物参考、服装编号、场景或穿搭条件检索服�
 识别已明确的居家心情日记任务时，按名称加载 dianping-note 的 references/home-diary.md；共享其已核验的私人固定住宅、环境光照底图和服装表情参考，不重复生成。仅为明确标识的虚拟住宅 AI 创意影像采用此模式，门店私人摄影按目标时刻重照，原图替换仍继承原图光影。
 
 ## 通用运行约定
-发现同套件其他 Skill 时按名称加载；相邻目录只是安装的一种形式。未安装依赖时提示安装整套，不假称已经执行。优先使用 Agent 自带工具；无法联网或生图时，明确说明并完成可执行部分。查不到就直接说明查不到什么，不做任何替代，也不主动提议替代；没有查到与没查成要分开说。在其他可靠来源查同一家店的同一项信息、对临时错误有限重试，属于继续查找。流程要求的 Python 脚本缺失或无法运行时，显示“宿主不支持任务脚本”，停止图片任务，不由 AI 手动代替；仅文案照常。用户自有授权资源由环境变量配置，不附带真实人物或第三方图库。公开评论仅依据真实体验；私人 AI 图与实拍分开标识。
+发现同套件其他 Skill 时按名称加载；相邻目录只是安装的一种形式。未安装依赖时提示安装整套，不假称已经执行。优先使用 Agent 自带工具；无法联网或生图时，明确说明并完成可执行部分。查不到就直接说明查不到什么，不做任何替代，也不主动提议替代；没有查到与没查成要分开说。在其他可靠来源查同一家店的同一项信息、对临时错误有限重试，属于继续查找。流程要求的 Python 脚本缺失或无法运行时，显示“宿主不支持任务脚本”，停止图片任务，不由 AI 手动代替；仅文案照常。运行脚本时，命令中的 SKILL_DIR 换成脚本所属 Skill 目录（含 SKILL.md）的完整路径并加引号，从任何目录都能运行；没有 python3 命令时可用 python 或 py -3，但必须是 Python 3.9+。任务文件和图片放在本次任务的私有目录并使用完整路径，不写入 Skill 目录。用户自有授权资源由环境变量配置，不附带真实人物或第三方图库。公开评论仅依据真实体验；私人 AI 图与实拍分开标识。
  
 ### 资源配置（所有视觉流程共同遵守）
 环境变量名称表示逻辑配置键，而非仅限进程环境。依次解析：本次用户明确提供的授权素材 > 项目内用户指定的资源 > 对应环境变量 > 已安装 Skill 私有 assets/resource-config.json 中同名键及其授权资源 > 同 Skill 私有 assets/portrait.webp、costumes.json、expressions.json（如存在）。路径相对配置文件或明确的项目目录解析；允许配置指定合法 HTTPS 数据源并核验实际下载。服装/表情图片根地址也按该顺序解析。跨 Skill 按名称查找其同名资源；禁止把私有配置、图片、图库或密钥写入公共仓库。人物参考、服装库和表情库用 dianping-assistant 的 scripts/resource_resolver.py 按此顺序查找（image_task.py 会自动调用）：未设置才查下一处；已设置但不存在、损坏或无法读取就停止，不换用其他素材。原样说明资源名和原因，停下依赖它的图片。需查找其他 Skill 的资源时，用 --skill-dir 明确传入其目录，不猜路径。下文提到的环境变量均执行此统一解析规则。

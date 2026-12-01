@@ -6,6 +6,8 @@
 - 查不到就停：区分 `not_found` 与 `unavailable`，不使用其他门店、文字描述、假设天气或手动流程代替。居家流程移除 `--degraded`，旧任务须重新 `prepare`。
 - 新增 `resource_resolver.py`，已设置但无法使用的素材不再换用其他素材。
 - `environment_engine.py review` 必须提供 `--context`；统一各任务的光照规则。
+- 支持从任意目录用完整路径运行脚本；Python 连不上 Open-Meteo 时，真实门店人物图可由宿主从指定地址取回原始 JSON，再由程序核对。居家图和独立创意图不使用代取。/note 的 --venue-selfie 除 --offline 外必须加 --weather-state。
+- 兼容性改为按宿主能力验收，不绑定特定 AI 工具。
 - 修复 Windows 时区与 UTF-8 测试问题、局部修图覆盖已有文件，以及必留来源标识无法交付。
 
 ## 自适应摄影第一阶段

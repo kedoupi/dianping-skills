@@ -4,6 +4,7 @@ import itertools
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -285,6 +286,98 @@ class ImageTaskTest(unittest.TestCase):
         self.assertEqual(stamp(before["requested_at"]), stamp(after["context"]["timestamp"]))
         self.assertEqual(len(after["intake"]["lookups"]["coordinates"]["attempts"]), 2)
 
+    def raw_weather(self, **changes):
+        hours = [f"2026-11-30T{h:02d}:00" for h in range(24)]
+        data = {"latitude": 39.8, "longitude": 116.5, "timezone": "Asia/Shanghai",
+                "hourly_units": dict(engine.UNITS),
+                "hourly": {"time": hours, **{f: [0] * 24 for f in engine.FIELDS}},
+                "daily": {"time": ["2026-11-30"], "sunrise": ["2026-11-30T07:15"], "sunset": ["2026-11-30T16:50"]}}
+        return self.write("raw.json", {**data, **changes})
+
+    def unreachable(self):
+        self.weather.return_value = {"status": "unavailable", "source": "Open-Meteo", "reason": "URLError",
+                                     "unreachable": True}
+        return self.blocked(self.venue(), "weather", "unavailable")
+
+    def test_host_fetches_weather_only_when_unreachable(self):
+        out = self.unreachable()
+        self.assertIn("latitude=39.8&longitude=116.5", out["weather_request"])
+        self.assertIn("2026-11-30", out["weather_request"])
+        self.assertEqual(self.cli("status")[1]["weather_request"], out["weather_request"])
+        self.assertEqual(self.cli("resume", "--weather", str(self.dir / "none.json"))[0], 2)
+        self.assertEqual(self.cli("status")[1]["resumes_left"], 2)
+        self.weather.reset_mock()
+        code, out = self.cli("resume", "--weather", self.raw_weather())
+        self.assertEqual((code, out["stage"]), (0, "planned"), out)
+        self.assertNotIn("weather_request", out)
+        self.weather.assert_not_called()
+        saved = json.loads(self.task.read_text(encoding="utf-8"))
+        self.assertEqual(saved["context"]["weather"]["retrieved_by"], "host")
+        self.assertEqual(self.cli("prompt")[0], 0)
+
+    def test_bad_host_weather_uses_the_retry_limit(self):
+        self.unreachable()
+        bad = self.raw_weather(timezone="Asia/Tokyo")
+        code, out = self.cli("resume", "--weather", bad)
+        self.assertEqual((code, out["resumes_left"], out["failures"][0]["status"]), (3, 1, "unavailable"))
+        self.assertIn("different timezone", out["messages"][0])
+        self.assertIn("weather_request", out)
+        code, out = self.cli("resume", "--weather", bad)
+        self.assertEqual((code, out["resumes_left"]), (3, 0))
+        self.assertNotIn("weather_request", out)
+        self.assertEqual(self.cli("resume", "--weather", self.raw_weather())[0], 2)
+
+    def test_host_weather_is_refused_after_an_answer(self):
+        down = {"status": "unavailable", "source": "Open-Meteo", "reason": "URLError", "unreachable": True}
+        for status, reason in (("not_found", "no sample"), ("unavailable", "HTTPError")):
+            with self.subTest(status=status):
+                self.weather.return_value = {"status": status, "source": "Open-Meteo", "reason": reason}
+                self.assertNotIn("weather_request", self.blocked(self.venue(), "weather", status))
+                self.assertEqual(self.cli("resume", "--weather", self.raw_weather())[0], 2)
+                # A later lost connection must not reopen it.
+                self.weather.return_value = dict(down)
+                self.assertNotIn("weather_request", self.cli("resume")[1])
+                self.assertEqual(self.cli("resume", "--weather", self.raw_weather())[0], 2)
+                self.task.unlink()
+
+    def test_host_answer_closes_the_request(self):
+        empty = {"hourly": {"time": [f"2026-11-30T{h:02d}:00" for h in range(24)],
+                            **{f: [None] * 24 for f in engine.FIELDS}}}
+        for changes, status in ((empty, "not_found"), ({"error": True, "reason": "limit"}, "unavailable")):
+            with self.subTest(status=status):
+                self.unreachable()
+                code, out = self.cli("resume", "--weather", self.raw_weather(**changes))
+                self.assertEqual((code, out["failures"][0]["status"], out["resumes_left"]), (3, status, 1))
+                self.assertNotIn("weather_request", out)
+                self.assertEqual(self.cli("resume", "--weather", self.raw_weather())[0], 2)
+                self.assertNotIn("weather_request", self.cli("resume")[1])
+                self.task.unlink()
+
+    def test_host_weather_is_not_offered_while_other_data_is_missing(self):
+        self.unreachable()
+        Path(self.scene).unlink()
+        out = self.cli("resume")[1]
+        self.assertEqual([f["field"] for f in out["failures"]], ["scene"])
+        self.assertNotIn("weather_request", out)
+
+    def test_hostile_weather_file_in_a_real_process(self):
+        self.unreachable()
+        raw = self.dir / "raw.json"
+        script = [sys.executable, t.__file__, "resume", "--task", str(self.task), "--weather", str(raw)]
+        for left, data in ((1, b"[" * 200000), (0, b'{"latitude": 1' + b"0" * 400 + b', "longitude": 1}')):
+            raw.write_bytes(data)
+            done = subprocess.run(script, capture_output=True, env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+            self.assertEqual((done.returncode, done.stderr), (3, b""))
+            out = json.loads(done.stdout)
+            self.assertEqual(out["resumes_left"], left)
+            self.assertNotIn(str(self.dir), json.dumps(out))
+
+    def test_network_retry_clears_the_host_request(self):
+        self.unreachable()
+        self.weather.return_value = {"status": "not_found", "source": "Open-Meteo", "reason": "no sample"}
+        self.assertNotIn("weather_request", self.cli("resume")[1])
+        self.assertEqual(self.cli("resume", "--weather", self.raw_weather())[0], 2)
+
     def test_resume_limit(self):
         self.weather.return_value = {"status": "unavailable", "source": "Open-Meteo", "reason": "URLError"}
         self.plan(self.venue())
@@ -432,7 +525,6 @@ class ImageTaskTest(unittest.TestCase):
 
     # ---- found by independent review
     def test_result_survives_a_non_utf8_console(self):
-        import subprocess
         env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
 
         def run(*args):

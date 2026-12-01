@@ -19,7 +19,7 @@ import environment_engine as engine
 import resource_resolver
 import watermark_gate
 
-VERSION = 1
+VERSION = 2
 
 # ---- Policy data -----------------------------------------------------------
 ENUMS = {
@@ -230,7 +230,7 @@ def find_assets(task):
     return failures
 
 
-def assess(task):
+def assess(task, response=None):
     """Move a new or blocked task to planned, or record exactly what is missing."""
     intake, policy = task["intake"], task["policy"]
     lookups = intake.get("lookups", {})
@@ -256,13 +256,15 @@ def assess(task):
     task["references"] = [{"role": role, **references[role]}
                           for role in ("scene", "identity") + tuple(DATASETS) if role in references]
     if not missing:
-        missing = set_context(task, found)
+        missing = set_context(task, found, response)
+    else:
+        task["weather_gate"]["request"] = None    # Weather is not the missing item now.
     task["failures"], task["stage"] = missing, "blocked" if missing else "planned"
     if missing:
         task["context"] = None
 
 
-def set_context(task, found):
+def set_context(task, found, response=None):
     intake, light = task["intake"], task["policy"]["light"]
     if light == "source":
         task["context"] = engine.scene_context("source", observation=intake["observation"])
@@ -274,7 +276,8 @@ def set_context(task, found):
         stamp = dt.datetime.fromisoformat(intake.get("time") or task["requested_at"])
         stamp = stamp.replace(tzinfo=zone) if stamp.tzinfo is None else stamp.astimezone(zone)
         place = found["coordinates"]
-        meteo = engine.weather(stamp, place["latitude"], place["longitude"], found["timezone"])
+        where = (stamp, place["latitude"], place["longitude"], found["timezone"])
+        meteo = engine.venue_weather(task["weather_gate"], response, *where)
         if meteo["status"] != "model_data":
             status = "not_found" if meteo["status"] == "not_found" else "unavailable"
             return [failure("weather", status, [{"source": meteo.get("source", "Open-Meteo"),
@@ -312,6 +315,7 @@ def plan(intake, assets_dir, parent=None, action=None):
     task = {"version": VERSION, "task_id": os.urandom(8).hex(), "stage": "new", "parent": link,
             "requested_at": dt.datetime.now(dt.timezone.utc).isoformat(), "inherited": inherited,
             "intake": intake, "policy": policy, "context": None, "camera": None, "failures": [],
+            "weather_gate": {"request": None, "closed": False},
             "resumes": 0, "assets_dir": str(assets_dir), "resources": resources, "references": [], "base": base, "next_kind": "initial", "candidates": [],
             "approved": None, "outcome": None}
     if policy["camera"] == "adaptive":
@@ -322,9 +326,10 @@ def plan(intake, assets_dir, parent=None, action=None):
     return task
 
 
-def resume(task, lookups):
+def resume(task, lookups, response=None):
     """Retry only what failed. Mode, time, venue and already found data stay fixed."""
     require_stage(task, "blocked")
+    need(response is None or task["weather_gate"]["request"], "no weather_request; the host may not supply weather")
     need(task["resumes"] < MAX_RESUMES, "no lookup retries left; the result stays 查不到")
     failed = {f["field"] for f in task["failures"]}
     # A repaired dataset makes its picture required, so that first lookup may arrive now.
@@ -341,7 +346,7 @@ def resume(task, lookups):
                    for a in earlier]
         task["intake"]["lookups"][field] = {**record, "attempts": earlier + record["attempts"]}
     task["resumes"] += 1
-    assess(task)
+    assess(task, response)
 
 
 # ---- Image steps -----------------------------------------------------------
@@ -528,6 +533,10 @@ def status(task):
     if task["stage"] == "blocked":
         result.update(verdict="BLOCKED", stopped=["image"], unaffected=["text"],
                       resumes_left=MAX_RESUMES - task["resumes"])
+        if task["weather_gate"]["request"] and result["resumes_left"]:
+            result["weather_request"] = task["weather_gate"]["request"]
+            result["next"] = ("fetch weather_request unchanged with a host tool, save the raw JSON and run "
+                              "resume --weather FILE; if it cannot be fetched, show messages as written")
     return result
 
 
@@ -558,7 +567,7 @@ def run(a):
         if a.command == "status":
             return status(task)
         if a.command == "resume":
-            resume(task, read(a.lookups) if a.lookups else {})
+            resume(task, read(a.lookups) if a.lookups else {}, a.weather.read_bytes() if a.weather else None)
             result = status(task)
         elif a.command == "prompt":
             result = prompt(task)
@@ -582,7 +591,9 @@ def main(argv=None):
             p.add_argument("--parent", type=Path)
             p.add_argument("--action", choices=("add", "revise"))
         elif name == "resume":
-            p.add_argument("--lookups", type=Path)
+            group = p.add_mutually_exclusive_group()
+            group.add_argument("--lookups", type=Path)
+            group.add_argument("--weather", type=Path, help="raw response fetched from weather_request")
         elif name == "review":
             group = p.add_mutually_exclusive_group(required=True)
             group.add_argument("--image", type=Path)

@@ -15,7 +15,7 @@
 | 棚拍试穿 | 柔光箱和一致投影 | 1 |
 | 源图编辑 | AI 暗光测试底图仅修改毛衣颜色，保留环境光 | 1 |
 
-视觉检查为主观核验，不是像素级物理验证。上述源图测试使用 AI fixture，不是现场照片。/review 私人图和真实门店的 /photo 使用[图片任务脚本](../skills/dianping-assistant/references/image-task.md)，按目标时刻重照并自动带入光照信息；/note 暂用 --venue-selfie。缺少必需数据时返回 3 并停止。测试照片不随源码公开。没有验证不同宿主的所有实际操作；引擎不能直接控制宿主图像工具，需由 Agent 执行指令、检查并修复。
+视觉检查为主观核验，不是像素级物理验证。上述源图测试使用 AI fixture，不是现场照片。/review 私人图和真实门店的 /photo 使用[图片任务脚本](../skills/dianping-assistant/references/image-task.md)，按目标时刻重照并自动带入光照信息；/note 暂用 --venue-selfie。缺少必需数据时返回 3 并停止。Python 连不上 Open-Meteo 时，真实门店人物图可由宿主用给定地址取回原始 JSON，再由脚本核对；固定住宅和独立创意图不支持。测试照片不随源码公开。没有验证不同宿主的所有实际操作；引擎不能直接控制宿主图像工具，需由 Agent 执行指令、检查并修复。
 
 ## 快速使用与调试
 
@@ -29,7 +29,7 @@ python3 skills/dianping-assistant/scripts/environment_engine.py prompt --file co
 | 模式 | 输入 | 行为 |
 |---|---|---|
 | source | 实际原图光源观察 | 保留原图，不请求当前天气 |
-| --venue-selfie | 门店经纬度、时区、目标时间及实景参考 | 保留建筑与招牌，按目标时刻重照 |
+| --venue-selfie | 门店经纬度、时区、目标时间、实景参考及 --weather-state 状态文件 | 保留建筑与招牌，按目标时刻重照 |
 | outdoor | 确认地点、时区、指定时间（可选） | 太阳方位、高度、天气及昼夜 |
 | indoor | 同上，已知或设定的窗向、窗帘、灯光 | 推导自然光及人工混合光，未知参数留空 |
 | studio | 指定棚拍灯光 | 不依赖天气 |

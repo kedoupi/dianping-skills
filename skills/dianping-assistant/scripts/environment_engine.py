@@ -2,11 +2,19 @@
 import datetime as dt
 import math
 import json
-from http.client import HTTPException
+import os
+import re
+import sys
+from http.client import HTTPException, InvalidURL
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 FIELDS = ("weather_code", "cloud_cover", "direct_normal_irradiance", "diffuse_radiation", "temperature_2m")
+UNITS = dict(zip(FIELDS, ("wmo code", "%", "W/m²", "W/m²", "°C")))
+RANGES = dict(zip(FIELDS, ((0, 99), (0, 100), (0, 2000), (0, 2000), (-100, 70))))
+MAX_HOST_WEATHER = 2
+GRID_KM = 30   # Responses use the nearest model grid point, not the exact place.
 
 def solar_position(timestamp, latitude, longitude):
     """Approximate solar coordinates using fractional-year equations, north-clockwise."""
@@ -22,34 +30,103 @@ def solar_position(timestamp, latitude, longitude):
     az = (math.degrees(math.atan2(math.sin(h),math.cos(h)*math.sin(lat)-math.tan(dec)*math.cos(lat)))+180)%360
     return {"azimuth_deg": round(az,2), "elevation_deg": round(math.degrees(elev),2), "method": "approximate astronomical calculation"}
 
-def _weather_once(timestamp, lat, lon, tz):
+def weather_url(timestamp, lat, lon, tz):
     day = timestamp.date().isoformat()
     age = (dt.datetime.now(ZoneInfo(tz)).date() - timestamp.date()).days
     host = "archive-api.open-meteo.com/v1/archive" if age > 5 else "api.open-meteo.com/v1/forecast"
     params = {"latitude":lat,"longitude":lon,"timezone":tz,"start_date":day,"end_date":day,
               "hourly":",".join(FIELDS),"daily":"sunrise,sunset"}
+    return "https://"+host+"?"+urlencode(params)
+
+def _sample(data, timestamp, tz):
+    hourly = data["hourly"]
+    key = timestamp.replace(minute=0,second=0,microsecond=0).strftime("%Y-%m-%dT%H:%M")
+    if key not in hourly["time"]:
+        return {"status":"not_found","reason":"no sample for target hour","source":"Open-Meteo"}
+    i = hourly["time"].index(key)
+    result = {f: hourly[f][i] for f in FIELDS}
+    if any(result[f] is None for f in FIELDS):
+        return {"status":"not_found","reason":"empty fields for target hour","source":"Open-Meteo"}
+    result.update({"status":"model_data","source":"Open-Meteo","sample_time":key,"timezone":tz,"radiation_period":"preceding hour mean",
+                   "sunrise":data["daily"]["sunrise"][0],"sunset":data["daily"]["sunset"][0]})
+    return result
+
+def _weather_once(timestamp, lat, lon, tz):
+    answered = False
     try:
-        with urlopen("https://"+host+"?"+urlencode(params),timeout=12) as response:
+        with urlopen(weather_url(timestamp, lat, lon, tz),timeout=12) as response:
+            answered = True
             data = json.load(response)
-        hourly = data["hourly"]
-        key = timestamp.replace(minute=0,second=0,microsecond=0).strftime("%Y-%m-%dT%H:%M")
-        if key not in hourly["time"]:
-            return {"status":"not_found","reason":"no sample for target hour","source":"Open-Meteo"}
-        i = hourly["time"].index(key)
-        result = {f: hourly[f][i] for f in FIELDS}
-        if any(result[f] is None for f in FIELDS):
-            return {"status":"not_found","reason":"empty fields for target hour","source":"Open-Meteo"}
-        result.update({"status":"model_data","source":"Open-Meteo","sample_time":key,"timezone":tz,"radiation_period":"preceding hour mean",
-                       "sunrise":data["daily"]["sunrise"][0],"sunset":data["daily"]["sunset"][0]})
+        return _sample(data, timestamp, tz)
+    except (OSError, HTTPException, ValueError, KeyError, IndexError, TypeError, RecursionError) as e:
+        result = {"status":"unavailable","reason":type(e).__name__,"source":"Open-Meteo"}
+        # Any answer counts, including an HTTP error or a broken body; only a failed connection does not.
+        if not answered and isinstance(e, (OSError, InvalidURL)) and not isinstance(e, HTTPError):
+            result["unreachable"] = True
         return result
-    except (OSError, HTTPException, ValueError, KeyError, IndexError, TypeError) as e:
-        return {"status":"unavailable","reason":type(e).__name__,"source":"Open-Meteo"}
 
 def weather(timestamp, lat, lon, tz):
     """Retry once after a failed request; an empty answer is not a failure."""
+    first = _weather_once(timestamp, lat, lon, tz)
+    if first["status"] != "unavailable":
+        return first
     result = _weather_once(timestamp, lat, lon, tz)
-    if result["status"] == "unavailable":
-        result = _weather_once(timestamp, lat, lon, tz)
+    if not first.get("unreachable"):
+        result.pop("unreachable", None)
+    return result
+
+def _distance_km(lat1, lon1, lat2, lon2):
+    a, b, c, d = map(math.radians, (lat1, lon1, lat2, lon2))
+    h = math.sin((c-a)/2)**2 + math.cos(a)*math.cos(c)*math.sin((d-b)/2)**2
+    return 12742 * math.asin(min(1, math.sqrt(h)))
+
+def read_weather(raw, timestamp, lat, lon, tz):
+    """Check the raw bytes a host fetched from weather_url; this cannot prove they are unedited."""
+    def bad(reason, **extra):
+        return {"status":"unavailable","reason":reason,"source":"Open-Meteo","retrieved_by":"host",**extra}
+    try:
+        data = json.loads(raw)
+        if data.get("error"):
+            return bad("Open-Meteo returned an error", answered=True)
+        if not _distance_km(lat, lon, data["latitude"], data["longitude"]) <= GRID_KM:
+            return bad("different location")
+        if data["timezone"] != tz:
+            return bad("different timezone")
+        day, hourly, daily = timestamp.date().isoformat(), data["hourly"], data["daily"]
+        if daily["time"] != [day]:
+            return bad("different date")
+        # Open-Meteo returns 24 local hours even on daylight-saving change days.
+        if hourly["time"] != ["%sT%02d:00" % (day, h) for h in range(24)] or not all(
+                type(hourly[f]) is list and len(hourly[f]) == 24
+                and all(v is None or type(v) in (int, float) and low <= v <= high for v in hourly[f])
+                for f, (low, high) in RANGES.items()):
+            return bad("invalid hourly data")
+        # A column without any value may have no real unit; it is empty data, not a wrong file.
+        if any(data["hourly_units"][f] != unit and (data["hourly_units"][f] != "undefined"
+               or any(v is not None for v in hourly[f])) for f, unit in UNITS.items()):
+            return bad("different units")
+        # Polar days may use midnight or the next date, so only the format is fixed.
+        if not all(len(daily[f]) == 1 and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}", daily[f][0])
+                   for f in ("sunrise", "sunset")):
+            return bad("invalid sunrise or sunset")
+        result = _sample(data, timestamp, tz)
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError, OverflowError, RecursionError):
+        return bad("not a raw Open-Meteo response")
+    result["retrieved_by"] = "host"
+    return result
+
+def venue_weather(gate, response, *where):
+    """Query, or accept a host response only while every earlier request failed to connect.
+
+    The caller stores gate: request is the URL the host may fetch; once closed, it never reopens.
+    """
+    if response is not None and not gate["request"]:
+        raise ValueError("no weather_request; the host may not supply weather")
+    result = weather(*where) if response is None else read_weather(response, *where)
+    retry = result.get("unreachable") if response is None else (
+        result["status"] == "unavailable" and not result.get("answered"))
+    gate["closed"] = gate["closed"] or not retry
+    gate["request"] = None if gate["closed"] else weather_url(*where)
     return result
 
 
@@ -77,6 +154,35 @@ def require_data(context):
             missing.append("weather: %s (%s)" % (context["weather"].get("status"),
                                                  context["weather"].get("reason", "not queried")))
         raise DataMissing("Required data missing; no substitute used: " + "; ".join(missing))
+
+
+def selfie_weather(path, raw, where):
+    """Keep the host-weather gate and accepted weather of one /note image in a state file."""
+    place = [where[0].isoformat(), *where[1:]]
+    if path.exists():
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if (not isinstance(state, dict) or set(state) != {"place", "request", "closed", "host_tries", "weather"}
+                or type(state["closed"]) is not bool or type(state["host_tries"]) is not int
+                or not (state["weather"] is None or isinstance(state["weather"], dict)
+                        and state["weather"].get("status") == "model_data")):
+            raise ValueError("invalid weather state")
+        if state["place"] != place:
+            raise ValueError("the weather state belongs to another time or place; use the printed --time")
+        if state["weather"]:    # The earlier output may have been lost.
+            return state["weather"], None
+    else:
+        state = {"place": place, "request": None, "closed": False, "host_tries": 0, "weather": None}
+    response = raw.read_bytes() if raw else None
+    meteo = venue_weather(state, response, *where)
+    state["host_tries"] += response is not None
+    if meteo["status"] == "model_data":
+        state["weather"] = meteo
+    if state["host_tries"] >= MAX_HOST_WEATHER:
+        state["request"] = None
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(state), encoding="utf-8")
+    os.replace(temporary, path)
+    return meteo, state["request"]
 
 
 def scene_context(mode, timestamp=None, lat=None, lon=None, meteo=None,
@@ -151,6 +257,8 @@ def validate_review(checks):
 def main():
     import argparse
     from pathlib import Path
+    if hasattr(sys.stdout, "reconfigure"):    # Prompt text must not fail on a non-UTF-8 console.
+        sys.stdout.reconfigure(errors="backslashreplace")
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
     a = sub.add_parser("context")
@@ -167,6 +275,10 @@ def main():
     a.add_argument("--lamps", nargs="*")
     a.add_argument("--observation")
     a.add_argument("--offline", action="store_true")
+    a.add_argument("--weather", type=Path,
+                   help="Raw response the host fetched from weather_request; needs --weather-state")
+    a.add_argument("--weather-state", type=Path,
+                   help="Private state file of one venue selfie; required unless --offline")
     a.add_argument("--fictional", action="store_true",
                    help="Entirely fictional scene without a real place; never for a failed lookup")
     for name in ("prompt", "review"):
@@ -182,6 +294,10 @@ def main():
         if not a.timezone or a.latitude is None or a.longitude is None:
             p.error("venue selfie requires venue timezone and coordinates")
         a.mode = a.venue_selfie
+    if a.command == "context" and bool(a.weather_state) != bool(a.venue_selfie and not a.offline):
+        p.error("--venue-selfie needs --weather-state unless --offline; other routes do not take it")
+    if a.command == "context" and a.weather and not (a.weather_state and a.time):
+        p.error("--weather needs --weather-state and the printed --time")
     if a.command == "prompt":
         try:
             print(build_prompt(json.loads(a.file.read_text())))
@@ -201,21 +317,36 @@ def main():
         tz = ZoneInfo(a.timezone) if a.timezone else None
         t = dt.datetime.fromisoformat(a.time) if a.time else (dt.datetime.now(tz) if tz else None)
         if t is not None and tz:
-            t = t.replace(tzinfo=tz) if t.tzinfo is None else t.astimezone(tz)
+            t = t.replace(tzinfo=tz) if t.tzinfo is None else t
+            # Through UTC, so a local time skipped by daylight saving becomes a real one.
+            t = t.astimezone(dt.timezone.utc).astimezone(tz)
+        request = None
         # Validate before any online request.
         c = scene_context(a.mode,t,a.latitude,a.longitude,window_bearing=a.window_bearing,
                           curtain=a.curtain,lamps=a.lamps,observation=a.observation)
         if a.mode in ("indoor","outdoor") and not a.offline and t and tz and a.latitude is not None:
-            c = scene_context(a.mode,t,a.latitude,a.longitude,weather(t,a.latitude,a.longitude,a.timezone),
+            where = (t,a.latitude,a.longitude,a.timezone)
+            try:
+                meteo, request = (selfie_weather(a.weather_state,a.weather,where) if a.weather_state
+                                  else (weather(*where),None))
+            except OSError:    # Its full text would show a private path.
+                p.error("the weather or state file cannot be read or written")
+            except (ValueError, RecursionError) as error:
+                p.error(str(error))
+            c = scene_context(a.mode,t,a.latitude,a.longitude,meteo,
                               a.window_bearing,a.curtain,a.lamps,a.observation)
         c["fictional"] = a.fictional
         if a.venue_selfie:
             c["reference_role"] = "venue_geometry"
-        print(json.dumps(c, ensure_ascii=False, indent=2))
+        print(json.dumps(c, ensure_ascii=True, indent=2))
         try:
             require_data(c)
         except DataMissing as error:
-            p.exit(3, str(error) + "\n")
+            message = str(error) + "\n"
+            if request:
+                message += ("weather_request: " + request + "\nThen rerun with the same --weather-state, --time "
+                            + c["timestamp"] + " and --weather RAW.json\n")
+            p.exit(3, message)
 
 if __name__ == "__main__":
     main()
