@@ -7,7 +7,11 @@ from pathlib import Path
 ENV_CHECKS = ("window_view", "layout", "curtain", "lamps", "light_direction", "exposure")
 FINAL_CHECKS = ("identity", "window_view", "layout", "curtain", "lamps", "light_direction",
                 "exposure", "selfie", "outfit", "expression", "ai_label")
-VERSION = 5
+VERSION = 6
+
+
+class WeatherMissing(ValueError):
+    """Weather was not obtained; HOME images must stop."""
 
 
 def digest(path):
@@ -20,15 +24,16 @@ def fingerprint(context, profile_hash, room_hash, layout_hash):
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def prepare(context, profile, room, layout, *, degraded=False):
+def prepare(context, profile, room, layout):
     weather = context["weather"]
-    if weather.get("status") != "model_data" and not degraded:
-        raise ValueError("Weather unavailable/unverified: retry provider or use explicitly degraded mode")
+    if weather.get("status") != "model_data":
+        raise WeatherMissing("Weather %s (%s); no substitute used. Diary text is unaffected." %
+                             (weather.get("status"), weather.get("reason", "no reason recorded")))
     return {"version": VERSION, "context": context,
             "room_reference": str(Path(room).resolve()),
             "key": fingerprint(context, digest(profile), digest(room), digest(layout)),
             "references": {"profile": digest(profile), "room": digest(room), "layout": digest(layout)},
-            "degraded": weather.get("status") != "model_data", "stage": "environment",
+            "stage": "environment",
             "attempts": {"environment": 0, "portrait": 0}}
 
 
@@ -49,8 +54,6 @@ def prompt(task, stage, environment=None):
              "No unspecified lamps or independent frontal face fill.",
              "No sharp direct sunlight if direct_light is blocked_or_diffused.",
              "All unlisted lamps off; extinguish decorative candles."]
-    if task["degraded"]:
-        rules.append("Weather unknown: use assumed diffuse daylight if available; no invented weather or radiation.")
     if stage == "portrait":
         if environment is None or digest(environment) != task["environment_review"]["image_sha256"]:
             raise ValueError("Approved environment image required")
@@ -87,7 +90,6 @@ def main():
     a = sub.add_parser("prepare")
     for arg in ("context", "profile", "room", "layout", "task"):
         a.add_argument("--" + arg, type=Path, required=True)
-    a.add_argument("--degraded", action="store_true")
     for name in ("prompt", "review"):
         a = sub.add_parser(name)
         a.add_argument("--task", type=Path, required=True)
@@ -101,7 +103,7 @@ def main():
     a = p.parse_args()
     try:
         if a.command == "prepare":
-            task = prepare(json.loads(a.context.read_text()), a.profile, a.room, a.layout, degraded=a.degraded)
+            task = prepare(json.loads(a.context.read_text()), a.profile, a.room, a.layout)
         else:
             task = json.loads(a.task.read_text())
             if a.command == "prompt":
@@ -111,6 +113,8 @@ def main():
                           cache=json.loads(a.cache.read_text()) if a.cache else None)
         a.task.write_text(json.dumps(task, ensure_ascii=False, indent=2))
         print(task["stage"])
+    except WeatherMissing as e:
+        p.exit(3, str(e) + "\n")
     except (ValueError, KeyError, OSError) as e:
         p.error(str(e))
 

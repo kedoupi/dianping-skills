@@ -2,6 +2,7 @@
 import datetime as dt
 import math
 import json
+from http.client import HTTPException
 from urllib.parse import urlencode
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
@@ -32,20 +33,22 @@ def _weather_once(timestamp, lat, lon, tz):
             data = json.load(response)
         hourly = data["hourly"]
         key = timestamp.replace(minute=0,second=0,microsecond=0).strftime("%Y-%m-%dT%H:%M")
+        if key not in hourly["time"]:
+            return {"status":"not_found","reason":"no sample for target hour","source":"Open-Meteo"}
         i = hourly["time"].index(key)
         result = {f: hourly[f][i] for f in FIELDS}
         if any(result[f] is None for f in FIELDS):
-            raise ValueError("incomplete weather sample")
+            return {"status":"not_found","reason":"empty fields for target hour","source":"Open-Meteo"}
         result.update({"status":"model_data","source":"Open-Meteo","sample_time":key,"timezone":tz,"radiation_period":"preceding hour mean",
                        "sunrise":data["daily"]["sunrise"][0],"sunset":data["daily"]["sunset"][0]})
         return result
-    except (OSError, ValueError, KeyError, IndexError) as e:
+    except (OSError, HTTPException, ValueError, KeyError, IndexError, TypeError) as e:
         return {"status":"unavailable","reason":type(e).__name__,"source":"Open-Meteo"}
 
 def weather(timestamp, lat, lon, tz):
-    """Retry once when transport or model data are unavailable."""
+    """Retry once after a failed request; an empty answer is not a failure."""
     result = _weather_once(timestamp, lat, lon, tz)
-    if result["status"] != "model_data":
+    if result["status"] == "unavailable":
         result = _weather_once(timestamp, lat, lon, tz)
     return result
 
@@ -55,6 +58,26 @@ def weather(timestamp, lat, lon, tz):
 MODES = ("source", "outdoor", "indoor", "studio")
 CHECKS = ("source_or_scene", "light_direction", "exposure", "color_temperature",
           "shadows", "camera_consistency", "provenance")
+VENUE_CHECKS = ("target_time", "solar_shadows", "surface_reflections", "venue_geometry", "lamp_plausibility")
+
+
+class DataMissing(ValueError):
+    """Required data was not obtained; dependent steps must stop."""
+
+
+def require_data(context):
+    # Only a scene declared fictional and without a real location needs no lookup.
+    needed = (not context.get("fictional") or context["location"] is not None
+              or context.get("reference_role") == "venue_geometry")
+    if context["degraded"] and needed:
+        missing = []
+        if context["sun"] is None:
+            missing.append("time/location: not supplied")
+        if context["weather"].get("status") != "model_data":
+            missing.append("weather: %s (%s)" % (context["weather"].get("status"),
+                                                 context["weather"].get("reason", "not queried")))
+        raise DataMissing("Required data missing; no substitute used: " + "; ".join(missing))
+
 
 def scene_context(mode, timestamp=None, lat=None, lon=None, meteo=None,
                   window_bearing=None, curtain=None, lamps=None, observation=None):
@@ -99,6 +122,7 @@ def scene_context(mode, timestamp=None, lat=None, lon=None, meteo=None,
 
 def build_prompt(context):
     mode = context["mode"]
+    require_data(context)
     if mode == "source":
         return ("Preserve the actual source image lighting, capture time appearance, exposure, "
                 "color, shadows, camera and non-target content. Never relight using current weather. "
@@ -106,13 +130,13 @@ def build_prompt(context):
     rules = ["Scene lighting context (model/creative assumptions, not measurement): " + json.dumps(context, ensure_ascii=False),
              "Use one coherent camera exposure. No unmotivated face fill or invented lights."]
     if context.get("reference_role") == "venue_geometry":
-        rules.append("Preserve venue architecture, signs and camera perspective. Relight the entire scene for the target local time, including faces, glass, vehicles, shadows and reflections. Treat unverified lamp states as creative assumptions.")
+        rules.append("Preserve venue architecture, signs and spatial relationships; change viewpoint only as the selected camera requires. Relight the entire scene for the target local time, including faces, glass, vehicles, shadows and reflections. Reference-photo lighting, exposure and color cast are not the lighting baseline. Do not add light fixtures; treat unverified on/off states as creative assumptions.")
     if context["direct_light"] in ("no_direct_sun", "diffuse_only"):
         rules.append("Do not render sharp direct sunlight or solar cast shadows.")
     if context["daylight"] is False:
         rules.append("No sunlight; use only specified or visible artificial sources. Twilight is not direct sunlight.")
     if context["degraded"]:
-        rules.append("Unknown weather/time/location: do not invent measurements; choose conservative plausible lighting.")
+        rules.append("No real location was requested: do not invent measurements; treat lighting as a creative assumption.")
     if mode == "indoor" and context["window_bearing"] is None:
         rules.append("Unknown window orientation: no precise sunbeam direction; use the selected scene lighting.")
     if mode == "studio":
@@ -143,23 +167,31 @@ def main():
     a.add_argument("--lamps", nargs="*")
     a.add_argument("--observation")
     a.add_argument("--offline", action="store_true")
+    a.add_argument("--fictional", action="store_true",
+                   help="Entirely fictional scene without a real place; never for a failed lookup")
     for name in ("prompt", "review"):
         a = sub.add_parser(name)
         a.add_argument("--file", type=Path, required=True)
         if name == "review":
-            a.add_argument("--context", type=Path)
+            a.add_argument("--context", type=Path, required=True)
     a = p.parse_args()
+    if a.command == "context" and a.fictional and (
+            a.venue_selfie or a.latitude is not None or a.longitude is not None):
+        p.error("a fictional scene has no real venue or coordinates")
     if a.command == "context" and a.venue_selfie:
         if not a.timezone or a.latitude is None or a.longitude is None:
             p.error("venue selfie requires venue timezone and coordinates")
         a.mode = a.venue_selfie
     if a.command == "prompt":
-        print(build_prompt(json.loads(a.file.read_text())))
+        try:
+            print(build_prompt(json.loads(a.file.read_text())))
+        except DataMissing as error:
+            p.exit(3, str(error) + "\n")
     elif a.command == "review":
         checks = json.loads(a.file.read_text())
         target_passed = True
-        if a.context and json.loads(a.context.read_text()).get("reference_role") == "venue_geometry":
-            for field in ("target_time", "solar_shadows", "surface_reflections", "venue_geometry", "lamp_plausibility"):
+        if json.loads(a.context.read_text()).get("reference_role") == "venue_geometry":
+            for field in VENUE_CHECKS:
                 if checks.pop(field, None) is not True:
                     target_passed = False
         passed = validate_review(checks) and target_passed
@@ -176,9 +208,14 @@ def main():
         if a.mode in ("indoor","outdoor") and not a.offline and t and tz and a.latitude is not None:
             c = scene_context(a.mode,t,a.latitude,a.longitude,weather(t,a.latitude,a.longitude,a.timezone),
                               a.window_bearing,a.curtain,a.lamps,a.observation)
+        c["fictional"] = a.fictional
         if a.venue_selfie:
             c["reference_role"] = "venue_geometry"
         print(json.dumps(c, ensure_ascii=False, indent=2))
+        try:
+            require_data(c)
+        except DataMissing as error:
+            p.exit(3, str(error) + "\n")
 
 if __name__ == "__main__":
     main()

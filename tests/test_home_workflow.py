@@ -15,11 +15,11 @@ class WorkflowTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.file = Path(self.tmp.name) / "sample"
         self.file.write_bytes(b"example")
-    def task(self, hour=10, weather=None, curtain="sheer", lamps=(), degraded=False):
+    def task(self, hour=10, weather=None, curtain="sheer", lamps=()):
         c = lighting.context(dt.datetime(2026,11,30,hour,tzinfo=ZoneInfo("Asia/Shanghai")),
             39.8,116.5,"living",curtain,lamps,False,
             weather or {"status":"model_data","cloud_cover":0,"direct_normal_irradiance":500})
-        return workflow.prepare(c,self.file,self.file,self.file,degraded=degraded)
+        return workflow.prepare(c,self.file,self.file,self.file)
     def checks(self, stage):
         return dict.fromkeys(workflow.ENV_CHECKS if stage=="environment" else workflow.FINAL_CHECKS,True)
     def test_cache_day_night(self):
@@ -38,8 +38,12 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(b["stage"],"portrait")
     def test_weather_unknown(self):
         with self.assertRaises(ValueError): self.task(weather={"status":"unavailable"})
-        x=self.task(weather={"status":"unavailable"},degraded=True)
-        self.assertIn("Weather unknown",workflow.prompt(x,"environment"))
+        for status in ("unavailable", "not_found", "supplied_data_unverified"):
+            with self.assertRaises(workflow.WeatherMissing): self.task(weather={"status":status})
+    def test_degraded_flag_removed(self):
+        import subprocess
+        result=subprocess.run([sys.executable,workflow.__file__,"prepare","--degraded"],capture_output=True)
+        self.assertEqual(result.returncode,2)
     def test_stage_and_review(self):
         x=self.task()
         with self.assertRaises(ValueError): workflow.prompt(x,"portrait")

@@ -6,7 +6,7 @@ The HOME lighting adapter now imports shared solar and weather calculations from
 
 ## Runtime contract
 
-1. Run the lighting calculator online and save context JSON; retry once, then try host weather. Explicitly mark unavailable or unverified weather as degraded.
+1. Run the lighting calculator online and save context JSON; a failed request is retried once. If weather is not found or unavailable, `prepare` exits with 3 and HOME images stop; diary text is unaffected.
 2. Prepare the task with the profile, room and layout reference hashes.
 3. Generate the environment using the programmatically built context prompt; exact context and image hashes are required for cache reuse.
 4. Inspect the environment and record all visual checks. Only a passed environment enables portrait prompt generation; the approved image hash is checked again.
@@ -16,6 +16,6 @@ See the [runtime commands](../skills/dianping-note/references/home-diary.md). Th
 
 ## Verification
 
-Run `python3 -m unittest discover -s tests -v`. Regression tests cover weather degradation, time/weather/curtain cache mismatches, day/night collisions, stage order, complete review records and retry limits. Actual host visual quality must still be evaluated per image.
+Run `python3 -m unittest discover -s tests -v`. Regression tests cover missing weather, time/weather/curtain cache mismatches, day/night collisions, stage order, complete review records and retry limits. Actual host visual quality must still be evaluated per image.
 
 The room photo also anchors the exterior seen through each window. Attach it for environment, portrait, additions and revisions. Review window_view in both stages, including shots with no exterior visible. Re-prepare older ledgers before reusing a scene.

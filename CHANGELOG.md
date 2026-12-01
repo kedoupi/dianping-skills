@@ -1,5 +1,13 @@
 # Changelog
 
+## 图片任务流程首版
+
+- 新增 `image_task.py`：/review 私人图和真实门店的 /photo 用任务 JSON 串联数据、光照、机位、验收、重试和交付；图片与验收绑定，中断后可继续。
+- 查不到就停：区分 `not_found` 与 `unavailable`，不使用其他门店、文字描述、假设天气或手动流程代替。居家流程移除 `--degraded`，旧任务须重新 `prepare`。
+- 新增 `resource_resolver.py`，已设置但无法使用的素材不再换用其他素材。
+- `environment_engine.py review` 必须提供 `--context`；统一各任务的光照规则。
+- 修复 Windows 时区与 UTF-8 测试问题、局部修图覆盖已有文件，以及必留来源标识无法交付。
+
 ## 自适应摄影第一阶段
 
 - 普通探店新增机位选择及场景/情绪/空间回归测试；保留原有时间光照与真实背景约束。

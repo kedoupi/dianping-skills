@@ -56,7 +56,7 @@ Authentic reviews never fabricate experiences. AI images are identified as creat
 
 [MIT](LICENSE). Not affiliated with Dianping or Amap.
 
-All visual tasks share the [Environment Engine](docs/environment-engine.md), with source-image lighting priority and time-aware creative scene modes.
+All visual tasks share the [Environment Engine](docs/environment-engine.md), which preserves source lighting for edits and replacements and uses target-time lighting for new venue portraits and creative scenes.
 
 Multi-subject visual review covers materials, contact, support and scene changes. See [scene review](skills/dianping-assistant/references/environment.md).
 
