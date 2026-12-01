@@ -35,3 +35,26 @@ class DeliveryTest(unittest.TestCase):
             record["clean_regions"]["bottom_right"] = True
             image.write_bytes(b"stale watermarked candidate")
             self.assertEqual(gate.delivery(record, image)["action"], "HOLD")
+
+    def test_required_marks_are_deliverable_but_others_hold(self):
+        import hashlib
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            image = Path(root) / "candidate"
+            image.write_bytes(b"image")
+
+            def action(kind, permission):
+                return gate.delivery({
+                    "inspected": True,
+                    "marks": [{"kind": kind, "permission": permission, "region": "bottom_right"}],
+                    "sha256": hashlib.sha256(b"image").hexdigest(),
+                    "clean_regions": dict.fromkeys(gate.REGIONS, True)}, image)["action"]
+
+            for kind in ("attribution", "provenance"):
+                self.assertEqual(action(kind, "preserve"), "DELIVER")
+                for permission in ("remove", "unknown", None):
+                    self.assertEqual(action(kind, permission), "HOLD")
+            self.assertEqual(action("scene_text", "preserve"), "DELIVER")
+            for kind in ("overlay", "unknown"):
+                for permission in ("remove", "unknown", "preserve"):
+                    self.assertEqual(action(kind, permission), "HOLD")

@@ -17,7 +17,14 @@ def decide(record):
             preserve.append(mark["region"])
     return {"action": "REPAIR" if repair else "PASS", "repair": repair, "preserve": preserve}
 
+# Marks the rules require keeping; anything else that is not scene text stays on hold.
+REQUIRED_MARKS = {"attribution", "provenance"}
 REGIONS = {"full", "top_left", "top_right", "bottom_left", "bottom_right"}
+
+
+def deliverable(mark):
+    return mark.get("kind") == "scene_text" or (
+        mark.get("kind") in REQUIRED_MARKS and mark.get("permission") == "preserve")
 
 
 def delivery(record, image):
@@ -28,7 +35,7 @@ def delivery(record, image):
             or set(checks) != REGIONS or any(v is not True for v in checks.values())):
         return {"action": "HOLD"}
     gate = decide(record)
-    if gate["action"] != "PASS" or any(m.get("kind") != "scene_text" for m in record["marks"]):
+    if gate["action"] != "PASS" or not all(deliverable(m) for m in record["marks"]):
         return {"action": "HOLD"}
     return {"action": "DELIVER", "sha256": digest}
 

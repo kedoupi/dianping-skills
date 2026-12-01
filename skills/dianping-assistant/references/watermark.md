@@ -11,4 +11,4 @@
 
 ## 无水印成片的最终交付
 普通无水印创作须在首次生成提示中明确要求成片无叠字。禁止为测试而在正常出图指令中要求保留或添加水印。历史流程中相冲突的生成指令以本节为准。仅使用可控制展示时机的路径处理带印候选；若宿主自动公开中间候选，改用内部局部处理及最终文件交付路径。
-完成编辑后，对交付文件全图和四角实际目视，检查可读或残留的标记与修补质量，记录 sha256 与 clean_regions（full、top_left、top_right、bottom_left、bottom_right，均为布尔值）。运行 watermark_gate.py --file REVIEW.json --delivery-image FINAL.png；仅 DELIVER 可展示与记录哈希相同的文件。其他结果暂扣，修复后重新审核。真实招牌及菜单是场景文字。该脚本验证视觉记录和文件身份，视觉判断由宿主负责。
+完成编辑后，对交付文件全图和四角实际目视，检查可读或残留的标记与修补质量，记录 sha256 与 clean_regions（full、top_left、top_right、bottom_left、bottom_right，均为布尔值）。运行 watermark_gate.py --file REVIEW.json --delivery-image FINAL.png；仅 DELIVER 可展示与记录哈希相同的文件。其他结果暂扣，修复后重新审核。真实招牌及菜单是场景文字。按规则必须保留的第三方署名、来源或工具溯源标识，记录为 attribution 或 provenance，permission 写 preserve，可以交付；来源不明或未去除的叠层仍暂扣。clean_regions 为 true，表示该区域除场景文字和上述已登记标识外，没有其他标记或修补残留。该脚本验证视觉记录和文件身份，视觉判断由宿主负责。
