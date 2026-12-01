@@ -1,7 +1,15 @@
 """Assemble a locally retouched rectangular patch at the original resolution."""
 import argparse
+from io import BytesIO
 from pathlib import Path
 from PIL import Image
+
+def save_new(image, output):
+    """Never overwrite: an existing path may be the patch or a hard link to the source."""
+    data = BytesIO()
+    image.save(data, format="PNG")
+    with open(output, "xb") as target:
+        target.write(data.getvalue())
 
 def repair(source, patch, box, output):
     if Path(source).resolve() == Path(output).resolve():
@@ -17,7 +25,7 @@ def repair(source, patch, box, output):
         if original.mode == "RGBA":
             region.putalpha(original.crop(box).getchannel("A"))
         result.paste(region, (x,y))
-        result.save(output, format="PNG")
+        save_new(result, output)
 
 def remove_light_overlay(source, box, output):
     """Inpaint bright neutral strokes inside a visually selected region."""
@@ -41,7 +49,7 @@ def remove_light_overlay(source, box, output):
             fixed[mask] = convolve(fixed, kernel, mode="nearest")[mask]
         result = im.copy()
         result.paste(Image.fromarray(np.uint8(np.clip(fixed,0,255))), (x,y))
-        result.save(output, format="PNG")
+        save_new(result, output)
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
