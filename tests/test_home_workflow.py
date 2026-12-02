@@ -57,7 +57,7 @@ class WorkflowTest(unittest.TestCase):
     def test_window_drift_blocks_both_stages(self):
         task = self.task()
         for stage in ("environment", "portrait"):
-            self.assertIn(str(self.file), workflow.prompt(task, stage, self.file))
+            self.assertIn(str(self.file.resolve()), workflow.prompt(task, stage, self.file))
             checks = self.checks(stage)
             checks["window_view"] = False
             workflow.review(task, stage, self.file, checks)
