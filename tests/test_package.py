@@ -10,7 +10,7 @@ class PackageTest(unittest.TestCase):
         skills = list((ROOT / "skills").glob("*/SKILL.md"))
         self.assertEqual(len(skills), 4)
         for f in skills:
-            data = f.read_text()
+            data = f.read_text(encoding="utf-8")
             self.assertTrue(data.startswith("---\n"))
             self.assertIn("name: " + f.parent.name, data)
             self.assertIn("description:", data)
