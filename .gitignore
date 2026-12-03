@@ -8,3 +8,4 @@ __pycache__/
 
 dianping-private.json
 [0-9]*-dianping-private.json
+dist/

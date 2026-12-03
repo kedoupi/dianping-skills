@@ -6,7 +6,7 @@ New venue selfies use the local time at the venue by default and support a speci
 
 **Turn your genuine experiences, everyday thoughts and photos into review and lifestyle-note drafts that you can review yourself.**
 
-An open-source collection of four cooperating Agent Skills for supported AI assistants. No separate hosted app or image API is included.
+An open-source, single self-contained Agent Skill (`dianping-assistant`) for supported CLI and web AI assistants. No separate hosted app or image API is included.
 
 [中文](README.md) · [Installation](docs/getting-started.md) · [Usage](docs/usage.md) · [Examples](docs/examples.md)
 
@@ -33,10 +33,16 @@ The home diary can use weather-model data, approximate solar position and fictio
 
 ## Get started
 
-Ask an Agent that supports Agent Skills to install all four skills from this repository, or run the standard installer (Node.js and network required):
+Ask an Agent that supports Agent Skills to install `dianping-assistant` from this repository, or run the standard installer (Node.js and network required):
 
 ```sh
-npx skills add kedoupi/dianping-skills --skill '*'
+npx skills add kedoupi/dianping-skills --skill dianping-assistant
+```
+
+For ChatGPT, Claude, and Grok web clients, generate the single `.zip` bundle and single-file instructions with:
+
+```sh
+python3 scripts/package.py
 ```
 
 Then ask for a text-only review based on your real experience. For images, use an Agent with reference-image generation/editing capabilities and authorized assets. Venue research requires web search. See [requirements and installation](docs/getting-started.md) and [compatibility](docs/compatibility.md).
@@ -45,7 +51,7 @@ Then ask for a text-only review based on your real experience. For images, use a
 
 - [User guide](docs/usage.md): natural language, commands and task selection.
 - [Examples](docs/examples.md): owner cases and labeled illustrations.
-- [Four independent skill guides](docs/skills/README.md).
+- [Feature module guides](docs/skills/README.md).
 - [Resource configuration](docs/configuration.md).
 - [Developer documentation](docs/README.md): architecture, workflow, shared Environment Engine, HOME V4, maintenance and tests.
 - [Contributing](CONTRIBUTING.md) and [changelog](CHANGELOG.md).

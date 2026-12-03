@@ -53,7 +53,7 @@ Windows PowerShell 使用 `$env:变量名 = "值"`。.env.example 是模板，�
 可在 [高德开放平台](https://lbs.amap.com/) 申请 Web Service Key，配置后可单独试运行：
 
 ```sh
-python3 skills/venue-research/scripts/amap_poi.py "门店名称" --city "城市"
+python3 skills/dianping-assistant/scripts/amap_poi.py "门店名称" --city "城市"
 ```
 
 无 Key 仍可使用宿主合法公开搜索。
@@ -74,7 +74,7 @@ home/
   wardrobe.png
 ```
 
-将 HOME_ASSET_DIR 指向此目录，或者放在安装后的 dianping-note/assets/home 私有目录。
+将 HOME_ASSET_DIR 指向此目录，或者放在安装后的 `dianping-assistant/assets/home` 私有目录。
 
 profile.json 示例（虚构设计，坐标为北京城市示意值，不代表私人住址；不包含实际场景图片）：
 
@@ -114,7 +114,7 @@ rooms 可选，用于覆盖脚本默认窗向、灯具和相邻借光设定；�
 
 ## 6. 宿主不支持环境变量怎么办？
 
-可在已安装 Skill 的私人 assets/resource-config.json 中配置同名键，路径相对于配置文件或明确项目目录；授权数据集可使用合法 HTTPS JSON。也可使用对应 Skill 私有 assets/portrait.webp、costumes.json、expressions.json 作为备用。显式项目上传优先。
+可在已安装 Skill 的私人 assets/resource-config.json 中配置同名键，路径相对于配置文件或明确项目目录；授权数据集可使用合法 HTTPS JSON。也可使用对应 Skill 私有 assets/portrait.webp、costumes.json、expressions.json 作为备用。显式项目上传优先。对于需要在 ChatGPT / Claude 网页端导入私人资源的场景，可在本地通过 `python3 scripts/package.py --private-overlay /path/to/my-private` 把私有 `assets/` 打包进本地 `dist/dianping-assistant-private.zip`（勿上传公开仓库）。
 
 ## 7. 检查是否配置成功
 
@@ -124,12 +124,12 @@ python3 scripts/doctor.py
 
 检查本地路径、JSON 和可选配置状态，不显示密钥。此脚本不检查宿主实际联网、生图、参考图传入或视觉一致性；运行真实任务并用 /test 验收。
 
-私人宠物档案存放在视觉插件的 skills/dianping-assistant/assets/pets/PET-001/，identity.jpeg 为原始身份照，grooming.png 为已确认的毛发造型。两张图在生图时分别传入。
+私人宠物档案存放在已安装 `dianping-assistant` 私有目录或本地叠加包的 skills/dianping-assistant/assets/pets/PET-001/，identity.jpeg 为原始身份照，grooming.png 为已确认的毛发造型。两张图在生图时分别传入。
 
 物件回归可执行 python scripts/sample_object.py "vase flowers" /tmp/object-samples --seed 21（需要 Pillow）。对下载的实物外观做目检，保留同名 JSON 和图片作为固定样本；更换查询和种子抽取其他物件。照片提供形状和材质参考，使用目标场景的光线重新成像。
 
 ### 高德短链与私有配置
 
-配置宿主环境变量 AMAP_WEB_SERVICE_KEY，或让 DIANPING_PRIVATE_CONFIG 指向仓库以外、仅当前用户可读的 JSON 文件（同名字符串字段）。环境变量优先。跨环境安装需分别挂载私有配置。执行 `python3 skills/venue-research/scripts/amap_poi.py --share 高德短链 --report` 可查看门店 ID、API 状态和手机网页入口。只有成功的 API 响应才能判断该次返回的照片数量；相册访问及图片用途仍需逐张核验。
+配置宿主环境变量 AMAP_WEB_SERVICE_KEY，或让 DIANPING_PRIVATE_CONFIG 指向仓库以外、仅当前用户可读的 JSON 文件（同名字符串字段）。环境变量优先。跨环境安装需分别挂载私有配置。执行 `python3 skills/dianping-assistant/scripts/amap_poi.py --share 高德短链 --report` 可查看门店 ID、API 状态和手机网页入口。只有成功的 API 响应才能判断该次返回的照片数量；相册访问及图片用途仍需逐张核验。
 
 在仅自己可访问的 ChatGPT 项目，可将 dianping-private.json 添加到项目文件，内容为一个 JSON 对象，键名 AMAP_WEB_SERVICE_KEY，值为自己的 Web 服务 Key。项目成员能够读取该文件，分享前请移除。项目内新对话从当前项目根目录运行查询脚本时会自动识别宿主挂载的文件。项目外对话需要单独配置。

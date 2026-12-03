@@ -19,14 +19,14 @@
 
 在支持 Agent Skills 的客户端说：
 
-> 请安装 https://github.com/kedoupi/dianping-skills 的全部四个 Skill。安装好后检查是否能识别这些 Skill、能否联网搜索和生成参考图。
+> 请安装 https://github.com/kedoupi/dianping-skills 中的 `dianping-assistant` Skill。安装好后检查是否能识别该 Skill、能否联网搜索和生成参考图。
 
 ### 方式 B：命令行安装
 
 需要 Node.js 及网络：
 
 ```sh
-npx skills add kedoupi/dianping-skills --skill '*'
+npx skills add kedoupi/dianping-skills --skill dianping-assistant
 ```
 
 这是通用安装器的使用方式；选择实际使用的宿主，确认安装提示。平台是否能生图取决于它已经提供的工具。
@@ -46,7 +46,21 @@ python3 /path/to/dianping-skills/scripts/install.py --agent codex
 python3 /path/to/dianping-skills/scripts/doctor.py
 ```
 
-Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /path/to/skills`。默认安装在当前项目的 .agents/skills 或 .claude/skills；加 `--global` 使用用户主目录（需确认宿主支持该目录）。Python 3.9+ 用于共享环境计算和居家状态管理。安装器不覆盖原有 Skill。已有版本通过宿主或标准安装器的更新机制维护，先保护自己的私人配置。
+Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /path/to/skills`。默认安装在当前项目的 .agents/skills 或 .claude/skills；加 `--global` 使用用户主目录（需确认宿主支持该目录）。Python 3.9+ 用于共享环境计算和居家状态管理。安装器不覆盖原有 Skill，若目标目录残留此前拆分时期的旧 Skill 目录（`dianping-note`、`venue-research`、`virtual-tryon-assistant`），安装器仅打印迁移提示而不删除它们。已有版本通过宿主或标准安装器的更新机制维护，先保护自己的私人配置。
+
+### 方式 D：网页端（ChatGPT / Claude / Grok 网页）
+
+仓库提供了单包打包脚本，把统一后的 `dianping-assistant` 打成标准 `.zip` 压缩包与单文件网页指令：
+
+```sh
+python3 scripts/package.py
+```
+
+输出位于 `dist/`（已加入 `.gitignore`，不进入公开仓库）：
+- **ChatGPT 网页端 / Claude 网页端**：上传 `dist/dianping-assistant.zip`（如自备私人资源，可加 `--private-overlay /path/to/my-private` 在本地打出 `dist/dianping-assistant-private.zip`）。
+- **Grok 网页端（Projects / 自定义指令）**：除上传 `.zip` 外，也可将 `dist/dianping-assistant-web-instructions.md` 直接导入 Project 指令或参考文件。
+
+不同网页端自带的联网、Python 与参考图生图能力不同，详见 [平台兼容性说明](compatibility.md)。
 
 ## 第三步：第一次对话（不需要额外配置）
 
@@ -78,6 +92,6 @@ Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /p
 | 查不到店铺或照片 | 核对分店、使用合法可得来源；不要把相似门店当本店 |
 | 想固定某个角色或家庭背景 | [配置授权参考](configuration.md)，缺失时不会保证身份或房间一致 |
 | 想确认光照是否正确 | 用 `/test /photo …` 或 `/test /diary …`，检查场景模式、实际天气、时间和视觉验收；源图编辑无需当前天气 |
-| 想指定某个 Skill | [独立使用指南](skills/README.md) |
+| 想按功能看指令示例 | [功能模块指南](skills/README.md) |
 
 下一步：[使用手册：按需求选择任务](usage.md)。

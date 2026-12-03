@@ -1,6 +1,6 @@
 # 统一 Environment Engine
 
-四个 Skill 共享环境策略；HOME V4 保留固定住宅的房间和任务门禁，调用相同天气和太阳计算。其他场景运行 context、prompt、review 三个命令。真实原图光影优先；没有证据的窗向、灯状态、地理位置和拍摄时间不假定为事实。棚拍不依赖天气。
+统一 Skill 下所有视觉模块共享本环境策略；HOME V4 保留固定住宅的房间和任务门禁，复用同目录天气和太阳计算。其他场景运行 context、prompt、review 三个命令。真实原图光影优先；没有证据的窗向、灯状态、地理位置和拍摄时间不假定为事实。棚拍不依赖天气。
 
 [执行说明](../skills/dianping-assistant/references/environment.md) · [环境计算源码](../skills/dianping-assistant/scripts/environment_engine.py)
 
@@ -34,7 +34,7 @@ python3 skills/dianping-assistant/scripts/environment_engine.py prompt --file co
 | studio | 指定棚拍灯光 | 不依赖天气 |
 | HOME V4 | 固定虚拟住宅、配置及授权参考 | 复用太阳天气计算，额外执行缓存和双阶段验收 |
 
-程序生成摄影指令后由宿主图像工具执行。实际审图后将七项检查写成布尔 JSON，运行 `environment_engine.py review --file checks.json`；检查字段见[执行说明](../skills/dianping-assistant/references/environment.md)。天气数据是模型估计，图像并非实拍。无法运行脚本时须明确人工降级。
+程序生成摄影指令后由宿主图像工具执行。实际审图后将七项检查写成布尔 JSON，通用模式运行 `environment_engine.py review --file checks.json`；门店重照（`--venue-selfie`）须加入五项门店布尔字段并附带 `--context context.json` 运行；检查字段见[执行说明](../skills/dianping-assistant/references/environment.md)。天气数据是模型估计，图像并非实拍。无法运行脚本时须明确人工降级。
 
 ## 云端部署核验
 
