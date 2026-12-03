@@ -50,6 +50,8 @@ Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /p
 
 ### 方式 D：网页端（ChatGPT / Claude / Grok 网页）
 
+> 状态说明：本地打包生成与离线解包结构验收已测试；ChatGPT / Claude / Grok 三大网页端的平台上传导入与端到端运行待实测验证。
+
 仓库提供了单包打包脚本，把统一后的 `dianping-assistant` 打成标准 `.zip` 压缩包与单文件网页指令：
 
 ```sh
@@ -57,8 +59,8 @@ python3 scripts/package.py
 ```
 
 输出位于 `dist/`（已加入 `.gitignore`，不进入公开仓库）：
-- **ChatGPT 网页端 / Claude 网页端**：上传 `dist/dianping-assistant.zip`（如自备私人资源，可加 `--private-overlay /path/to/my-private` 在本地打出 `dist/dianping-assistant-private.zip`）。
-- **Grok 网页端（Projects / 自定义指令）**：除上传 `.zip` 外，也可将 `dist/dianping-assistant-web-instructions.md` 直接导入 Project 指令或参考文件。
+- **ChatGPT 网页端 / Claude 网页端**：上传 `dist/dianping-assistant.zip`。如自备私人授权素材，请先在仓库外准备仅含授权图片（`.png`/`.jpg`/`.jpeg`/`.webp`）与不含密钥的资源 JSON 的专用目录，再加 `--private-overlay /path/to/authorized-assets` 在本地打出 `dist/dianping-assistant-private.zip`（不要放入 `.env`、`dianping-private.json` 或 API Key 等本地配置，且 `--out-dir` 不能设在该目录内部；脚本会拒绝敏感字段与重名映射）。
+- **Grok 网页端（Projects / 自定义指令）**：除上传 `.zip` 外，也可将 `dist/dianping-assistant-web-instructions.md` 直接导入 Project 指令或参考文件（单文件版仅内联 Markdown 规则，不含 Python 脚本）。
 
 不同网页端自带的联网、Python 与参考图生图能力不同，详见 [平台兼容性说明](compatibility.md)。
 

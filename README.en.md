@@ -39,7 +39,7 @@ Ask an Agent that supports Agent Skills to install `dianping-assistant` from thi
 npx skills add kedoupi/dianping-skills --skill dianping-assistant
 ```
 
-For ChatGPT, Claude, and Grok web clients, generate the single `.zip` bundle and single-file instructions with:
+For ChatGPT, Claude, and Grok web clients (local packaging is tested; web platform upload/import and end-to-end runtime remain pending verification), generate the single `.zip` bundle and single-file instructions with:
 
 ```sh
 python3 scripts/package.py

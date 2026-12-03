@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from scripts.package import (
     build_public_zip,
     build_web_instructions,
     collect_overlay_entries,
+    public_entries,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,6 +109,9 @@ class PackagingTest(unittest.TestCase):
             self.assertNotIn("\nname: dianping-assistant\n", text)
             self.assertIn("# 大众点评助手", text)
             self.assertIn("# 居家心情笔记 / HOME Engine V4", text)
+            self.assertIn("## 内联模块：references/review.md", text)
+            self.assertIn("## 内联模块：references/home-diary.md", text)
+            self.assertIn("不包含 `scripts/*.py`", text)
             self.assertNotIn("../", text)
         with self.assertRaises(ValueError):
             build_web_instructions(ROOT, ROOT / "skills" / "bad.md")
@@ -127,6 +132,119 @@ class PackagingTest(unittest.TestCase):
             self.assertEqual(len(payload["web_instructions"]["modules"]), 8)
             self.assertTrue((out_dir / f"{SKILL_NAME}.zip").is_file())
             self.assertTrue((out_dir / f"{SKILL_NAME}-web-instructions.md").is_file())
+
+    def test_private_overlay_rejects_duplicate_archive_paths(self):
+        with tempfile.TemporaryDirectory() as d:
+            overlay = Path(d) / "overlay"
+            (overlay / "assets").mkdir(parents=True)
+            (overlay / "portrait.webp").write_bytes(b"v1")
+            (overlay / "assets" / "portrait.webp").write_bytes(b"v2")
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                collect_overlay_entries(overlay)
+
+    def test_private_overlay_rejects_overlapping_output_and_supports_repeat_runs(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            overlay = base / "overlay"
+            overlay.mkdir()
+            (overlay / "portrait.webp").write_bytes(b"img")
+            with self.assertRaises(ValueError):
+                build_private_zip(ROOT, overlay, overlay / "out.zip")
+
+            nested_out = overlay / "dist"
+            env = {k: v for k, v in os.environ.items() if k in ("PYTHONDONTWRITEBYTECODE", "PYTHONUTF8", "PATH", "SYSTEMROOT")}
+            bad_proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts/package.py"),
+                    "--out-dir",
+                    str(nested_out),
+                    "--private-overlay",
+                    str(overlay),
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(bad_proc.returncode, 0)
+            self.assertFalse((nested_out / f"{SKILL_NAME}.zip").exists())
+            self.assertFalse((nested_out / f"{SKILL_NAME}-web-instructions.md").exists())
+
+            separate_out = base / "dist"
+            for _ in range(2):
+                ok_proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(ROOT / "scripts/package.py"),
+                        "--out-dir",
+                        str(separate_out),
+                        "--private-overlay",
+                        str(overlay),
+                    ],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(ok_proc.returncode, 0, ok_proc.stderr)
+            first_bytes = (separate_out / f"{SKILL_NAME}-private.zip").read_bytes()
+            ok_again = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts/package.py"),
+                    "--out-dir",
+                    str(separate_out),
+                    "--private-overlay",
+                    str(overlay),
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(ok_again.returncode, 0, ok_again.stderr)
+            self.assertEqual((separate_out / f"{SKILL_NAME}-private.zip").read_bytes(), first_bytes)
+
+    def test_private_overlay_rejects_credentials_and_unsupported_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            bad_cases = [
+                (".env", "AMAP_WEB_SERVICE_KEY=secret\n"),
+                ("dianping-private.json", '{"note":"ok"}'),
+                ("api.key", "secret"),
+                ("notes.txt", "plain text"),
+                ("resource-config.json", '{"AMAP_WEB_SERVICE_KEY":"demo"}'),
+            ]
+            for idx, (filename, content) in enumerate(bad_cases):
+                ov = base / f"bad-{idx}"
+                ov.mkdir()
+                (ov / filename).write_text(content, encoding="utf-8")
+                with self.subTest(filename=filename):
+                    with self.assertRaises(ValueError):
+                        collect_overlay_entries(ov)
+
+            good = base / "good"
+            (good / "pets" / "PET-001").mkdir(parents=True)
+            (good / "pets" / "PET-001" / "identity.jpeg").write_bytes(b"id")
+            (good / "pets" / "PET-001" / "grooming.png").write_bytes(b"groom")
+            entries = {arc for arc, _ in collect_overlay_entries(good)}
+            self.assertEqual(
+                entries,
+                {
+                    f"{SKILL_NAME}/assets/pets/PET-001/identity.jpeg",
+                    f"{SKILL_NAME}/assets/pets/PET-001/grooming.png",
+                },
+            )
+
+    def test_public_entries_skips_ds_store_and_rejects_stray_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            fake_root = Path(d)
+            shutil.copytree(ROOT / "skills", fake_root / "skills")
+            ds_store = fake_root / "skills" / SKILL_NAME / ".DS_Store"
+            ds_store.write_bytes(b"junk")
+            entries = [arc for arc, _ in public_entries(fake_root)]
+            self.assertEqual(entries, EXPECTED_PUBLIC_ENTRIES)
+            (fake_root / "skills" / SKILL_NAME / "stray.tmp").write_text("bad", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                public_entries(fake_root)
 
 
 if __name__ == "__main__":

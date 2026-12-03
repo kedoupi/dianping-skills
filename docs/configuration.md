@@ -114,7 +114,7 @@ rooms 可选，用于覆盖脚本默认窗向、灯具和相邻借光设定；�
 
 ## 6. 宿主不支持环境变量怎么办？
 
-可在已安装 Skill 的私人 assets/resource-config.json 中配置同名键，路径相对于配置文件或明确项目目录；授权数据集可使用合法 HTTPS JSON。也可使用对应 Skill 私有 assets/portrait.webp、costumes.json、expressions.json 作为备用。显式项目上传优先。对于需要在 ChatGPT / Claude 网页端导入私人资源的场景，可在本地通过 `python3 scripts/package.py --private-overlay /path/to/my-private` 把私有 `assets/` 打包进本地 `dist/dianping-assistant-private.zip`（勿上传公开仓库）。
+可在已安装 Skill 的私人 assets/resource-config.json 中配置同名键，路径相对于配置文件或明确项目目录；授权数据集可使用合法 HTTPS JSON。也可使用对应 Skill 私有 assets/portrait.webp、costumes.json、expressions.json 作为备用。显式项目上传优先。对于需要在 ChatGPT / Claude 网页端导入私人资源的场景，请在仓库外单独准备仅包含授权图片（`.png`/`.jpg`/`.jpeg`/`.webp`）与不含密钥的资源 JSON（如 `costumes.json`、`expressions.json`、`home/profile.json`）的专用目录，在本地通过 `python3 scripts/package.py --private-overlay /path/to/authorized-assets` 打入本地 `dist/dianping-assistant-private.zip`（勿上传公开仓库）。切勿指向包含 `.env`、`dianping-private.json` 或 API Key 的本地配置目录，且 `--out-dir` 不能位于该 overlay 目录内部；打包脚本也会自动拒绝含隐藏文件、敏感字段或不受支持后缀的文件。
 
 ## 7. 检查是否配置成功
 
@@ -124,7 +124,7 @@ python3 scripts/doctor.py
 
 检查本地路径、JSON 和可选配置状态，不显示密钥。此脚本不检查宿主实际联网、生图、参考图传入或视觉一致性；运行真实任务并用 /test 验收。
 
-私人宠物档案存放在已安装 `dianping-assistant` 私有目录或本地叠加包的 skills/dianping-assistant/assets/pets/PET-001/，identity.jpeg 为原始身份照，grooming.png 为已确认的毛发造型。两张图在生图时分别传入。
+私人宠物档案在宿主安装后的私人目录位于 `<目标 skills 目录>/dianping-assistant/assets/pets/PET-001/`，在用于 `--private-overlay` 的独立本地目录中可放于 `pets/PET-001/`（或 `assets/pets/PET-001/`），打包后位于 ZIP 归档根目录 `dianping-assistant/assets/pets/PET-001/`（不包含公开仓库的 `skills/` 前缀，也不要放入公开仓库 `skills/dianping-assistant/` 中）；其中 `identity.jpeg` 为原始身份照，`grooming.png` 为已确认的毛发造型，两张图在生图时分别传入。
 
 物件回归可执行 python scripts/sample_object.py "vase flowers" /tmp/object-samples --seed 21（需要 Pillow）。对下载的实物外观做目检，保留同名 JSON 和图片作为固定样本；更换查询和种子抽取其他物件。照片提供形状和材质参考，使用目标场景的光线重新成像。
 
