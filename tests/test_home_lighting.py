@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 import unittest
 from unittest.mock import patch
 
-path = Path(__file__).resolve().parents[1] / "skills/dianping-note/scripts/home_lighting.py"
+path = Path(__file__).resolve().parents[1] / "skills/dianping-assistant/scripts/home_lighting.py"
 spec = importlib.util.spec_from_file_location("home_lighting", path)
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)

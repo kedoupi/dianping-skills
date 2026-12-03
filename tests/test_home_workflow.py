@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from zoneinfo import ZoneInfo
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dianping-note/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dianping-assistant/scripts"))
 import home_lighting as lighting
 import home_workflow as workflow
 
