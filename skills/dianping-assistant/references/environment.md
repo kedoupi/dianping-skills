@@ -23,7 +23,7 @@ python3 scripts/environment_engine.py prompt --file context.json
 ```
 - `source` 模式传 `--observation "实际观察结论"`；`indoor` 可附 `--window-bearing 180 --curtain sheer --lamps floor`（灯具名称与状态为明确假设）。
 - 无有效位置或天气时不编造，标注降级；Open-Meteo 查询失败会自动重试一次，仍失败可用宿主天气作辅助，不伪称模型数据。不得因环境计算而追问用户非关键字段。
-- 出图后实际视觉检查 `source_or_scene`、`light_direction`、`exposure`、`color_temperature`、`shadows`、`camera_consistency`、`provenance` 七项（门店重照另加第 1 节五项），写入 JSON 布尔值并运行 `python3 scripts/environment_engine.py review --file checks.json`。REPAIR 按原始参考修复并复检，最多两次；仍失败披露偏差。无 Python 时人工执行同样策略并披露未运行程序。检查记录是人工/AI 视觉判断，不是像素级计算，也不保证生成工具必遵循指令。
+- 出图后实际视觉检查 `source_or_scene`、`light_direction`、`exposure`、`color_temperature`、`shadows`、`camera_consistency`、`provenance` 七项并写入 JSON 布尔值：通用模式（`source`/`outdoor`/`indoor`/`studio`）运行 `python3 scripts/environment_engine.py review --file checks.json`；门店目标时刻重照（`--venue-selfie outdoor|indoor`）须同时加入第 1 节五项门店布尔字段，并**必须**运行 `python3 scripts/environment_engine.py review --file checks.json --context context.json`（省略 `--context` 时脚本不会激活门店五项强制校验）。REPAIR 按原始参考修复并复检，最多两次；仍失败披露偏差。无 Python 时人工执行同样策略并披露未运行程序。检查记录是人工/AI 视觉判断，不是像素级计算，也不保证生成工具必遵循指令。
 
 ## 4. 多主体与物件交互验收
 - 生成前列出主要可见主体、每件物体的材质、位置、所处直射或阴影区，以及谁握持、依靠、支撑或遮挡谁，把场景清单与环境提示一并传入生图。
