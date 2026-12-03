@@ -13,8 +13,11 @@ import amap_poi as amap
 
 class AmapLookupTest(unittest.TestCase):
     def test_missing_key_preserves_web_route(self):
-        with patch.dict(os.environ, {}, clear=True), patch.object(amap, "urlopen") as request:
-            result = amap.lookup("B0M2HH9GUE", None, None)
+        with tempfile.TemporaryDirectory() as root:
+            with patch.object(Path, "cwd", return_value=Path(root)), patch.dict(
+                os.environ, {}, clear=True
+            ), patch.object(amap, "urlopen") as request:
+                result = amap.lookup("B0M2HH9GUE", None, None)
         request.assert_not_called()
         self.assertEqual(result["api_status"], "key_missing")
         self.assertIsNone(result["pois"])
@@ -41,7 +44,8 @@ class AmapLookupTest(unittest.TestCase):
             code = ("import sys; sys.path.insert(0, sys.argv[1]); import amap_poi; "
                     "sys.exit(0 if amap_poi.resolve_key() == 'fixture' else 1)")
             command = [sys.executable, "-c", code, str(Path(amap.__file__).parent)]
-            subprocess.run(command, cwd=root, env={}, check=True)
+            child_env = {k: v for k, v in os.environ.items() if k == "PYTHONDONTWRITEBYTECODE"}
+            subprocess.run(command, cwd=root, env=child_env, check=True)
             (sources / "dianping-private.json").write_text("{}")
             with patch.object(Path, "cwd", return_value=Path(root)), patch.dict(os.environ, {}, clear=True):
                 with self.assertRaises(ValueError):
