@@ -5,7 +5,7 @@ from pathlib import Path
 
 def report():
     import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/venue-research/scripts"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/dianping-assistant/scripts"))
     try:
         from amap_poi import resolve_key
     finally:

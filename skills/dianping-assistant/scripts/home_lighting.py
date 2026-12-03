@@ -8,7 +8,7 @@ import json
 import math
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dianping-assistant/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from environment_engine import solar_position, weather
 from zoneinfo import ZoneInfo
 

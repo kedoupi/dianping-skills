@@ -1,7 +1,14 @@
-"""Install all four skills without overwriting existing folders."""
+"""Install skills from skills/ without overwriting existing folders."""
 import argparse
 from pathlib import Path
 import shutil
+
+LEGACY_SKILLS = ("dianping-note", "venue-research", "virtual-tryon-assistant")
+
+
+def find_legacy_skills(dest):
+    """Return legacy skill folder or symlink names left in dest."""
+    return [name for name in LEGACY_SKILLS if (dest / name).exists() or (dest / name).is_symlink()]
 
 def install(dest):
     src = Path(__file__).resolve().parents[1] / "skills"
@@ -24,5 +31,8 @@ def main():
     base = Path.home() if a.global_scope else Path.cwd()
     dest = a.target or base / (".agents" if a.agent == "codex" else ".claude") / "skills"
     print(f"Installed {install(dest)} skills into {dest}")
+    legacy = find_legacy_skills(dest)
+    if legacy:
+        print("Note: legacy skill folders left untouched (now unified into dianping-assistant): " + ", ".join(legacy))
 if __name__ == "__main__":
     main()
