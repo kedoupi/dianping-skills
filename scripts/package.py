@@ -22,6 +22,16 @@ MODULE_ORDER = (
     "watermark.md",
     "home-diary.md",
 )
+EXPECTED_SCRIPTS = (
+    "amap_poi.py",
+    "camera_direction.py",
+    "environment_engine.py",
+    "home_lighting.py",
+    "home_workflow.py",
+    "local_repair.py",
+    "scene_review.py",
+    "watermark_gate.py",
+)
 SKIP_NAMES = {".DS_Store", "__pycache__"}
 ALLOWED_OVERLAY_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".json"}
 FORBIDDEN_OVERLAY_FILENAMES = {
@@ -114,7 +124,9 @@ def public_entries(root):
     files = manifest(root_path)
     prefix = f"skills/{SKILL_NAME}/"
     entries = []
+    found_skill_md = False
     found_refs = set()
+    found_scripts = set()
     for rel in sorted(files):
         rel_path = Path(rel)
         if any(part in SKIP_NAMES for part in rel_path.parts) or rel.lower().endswith(".pyc"):
@@ -124,16 +136,20 @@ def public_entries(root):
         arcname = rel[len("skills/"):]
         sub = arcname[len(f"{SKILL_NAME}/"):]
         if sub == "SKILL.md":
-            pass
+            found_skill_md = True
         elif sub.startswith("references/") and sub.count("/") == 1 and sub.endswith(".md"):
             found_refs.add(sub[len("references/"):])
         elif sub.startswith("scripts/") and sub.count("/") == 1 and sub.endswith(".py"):
-            pass
+            found_scripts.add(sub[len("scripts/"):])
         else:
             raise ValueError(f"Unexpected non-portable file inside skill directory: {rel}")
         entries.append((arcname, root_path / rel))
+    if not found_skill_md:
+        raise ValueError("Missing SKILL.md inside skill directory")
     if found_refs != set(MODULE_ORDER):
         raise ValueError("Reference modules out of sync with MODULE_ORDER")
+    if found_scripts != set(EXPECTED_SCRIPTS):
+        raise ValueError("Scripts out of sync with EXPECTED_SCRIPTS")
     return entries
 
 
@@ -225,7 +241,7 @@ def build_web_instructions(root, output_path):
         "<!-- Auto-generated from skills/dianping-assistant/ via scripts/package.py -->\n\n"
         "> 单文件网页端指令说明（由 `skills/dianping-assistant/` 扁平化生成）：\n"
         "> - 正文中的所有 `references/<模块>.md` 路径均对应下方同文件内的 `## 内联模块：references/<模块>.md` 章节，请直接在本文件内查找，勿尝试读取外部独立模块文件。\n"
-        "> - 本单文件模式不包含 `scripts/*.py` 确定性脚本；即使宿主具备 Python 环境，在未实际取得并运行对应脚本前，也必须按第二节「宿主能力分级与降级」执行人工核对与如实披露，不得宣称脚本门禁已通过。"
+        "> - 本单文件本身不包含 `scripts/*.py` 确定性脚本，请严格按第二节「当前会话实际可执行状态」分流：若同时加载的 `.zip` 等资产已在当前会话挂载且可直接运行 `scripts/` 脚本（如部分项目沙盒），照常运行对应脚本门禁；**仅当当前会话未挂载或无法直接运行对应 `scripts/*.py`** 时，立即走各模块内的「原生直出路径」——调用宿主原生联网检索、原生图片生成/编辑及可用参考文件完成图文交付并做等价目视验收与恢复，简短标注 `未运行脚本门禁（原生直出）`，不得因未挂载脚本而报错、扣留图片或降级为仅文案。"
     )
     sections = [banner, skill_text.strip()]
     for name in MODULE_ORDER:

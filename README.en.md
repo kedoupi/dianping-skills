@@ -39,7 +39,7 @@ Ask an Agent that supports Agent Skills to install `dianping-assistant` from thi
 npx skills add kedoupi/dianping-skills --skill dianping-assistant
 ```
 
-For ChatGPT, Claude, and Grok web clients (public bundle upload and basic chat flows verified on 2026-12-04; host capability limits and private overlays vary—see compatibility guide), generate the single `.zip` bundle and single-file instructions with:
+For ChatGPT, Claude, and Grok web clients (dual-track script-first / native-fallback execution verified with generated images in a ChatGPT Project on `6.2 Sol 高` on 2026-12-04; Claude and Grok public bundle import/chat checks were verified before that revision and have not been re-run since; host model tiers, sandbox limits, and untested web `--private-overlay` vary—see compatibility guide), generate the single `.zip` bundle and single-file instructions with:
 
 ```sh
 python3 scripts/package.py

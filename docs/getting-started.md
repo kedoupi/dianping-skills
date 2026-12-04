@@ -50,7 +50,7 @@ Claude Code 换成 `--agent claude-code`；其他客户端可使用 `--target /p
 
 ### 方式 D：网页端（ChatGPT / Claude / Grok 网页）
 
-> 状态说明：2026-12-04 已完成三大网页端公开包（`dist/dianping-assistant.zip` 与 `dist/dianping-assistant-web-instructions.md`）实机上传导入与基础对话（`/help`、仅文案点评、`/diary`）实测；`--private-overlay` 私人叠加包在网页端的实机加载尚未测试，各宿主 Python/联网/生图能力差异见 [平台兼容性说明](compatibility.md)。
+> 状态说明：2026-12-04 已完成各宿主入口实机验证：双轨改版后已在 ChatGPT 项目搭配 `dist/dianping-assistant-web-instructions.md` 与 `6.2 Sol 高` 实测出图与文字交付；ChatGPT `/skills`、Claude `Plugins`（Free/Sonnet 5.5）与 Grok Project（旧版单文件 + `.zip`）在改版前完成导入与对话验证，改版后尚未在 Claude / Grok 网页端或 Codex / Claude Code 实时对话中重测；`--private-overlay` `.zip` 私人叠加包在各网页端的实机加载均尚未测试，各宿主能力与限制见 [平台兼容性说明](compatibility.md)。
 
 仓库提供了单包打包脚本，把统一后的 `dianping-assistant` 打成标准 `.zip` 压缩包与单文件网页指令：
 
@@ -59,9 +59,9 @@ python3 scripts/package.py
 ```
 
 输出位于 `dist/`（已加入 `.gitignore`，不进入公开仓库）：
-- **ChatGPT 网页端**：前往「技能（`/skills`）→ 添加 → 从电脑上传」上传 `dist/dianping-assistant.zip`（单文件上限 780 MiB）；首次上传含脚本的 Skill 会弹出安全审查提示，需先点击「批准技能」，再通过「在聊天中试用」挂载技能标签发起对话。如自备私人授权素材，请先在仓库外准备仅含授权图片（`.png`/`.jpg`/`.jpeg`/`.webp`）与不含密钥的资源 JSON 的专用目录，再加 `--private-overlay /path/to/authorized-assets` 在本地打出 `dist/dianping-assistant-private.zip`（不要放入 `.env`、`dianping-private.json` 或 API Key 等本地配置，且 `--out-dir` 不能设在该目录内部；脚本会拒绝敏感字段与重名映射；私包导入网页端暂未实测）。
-- **Claude 网页端**：先在 `Settings → Capabilities` 确认开启「Create and edit files」，再前往「Plugins → Add → Upload plugin」上传 `dist/dianping-assistant.zip`；日常新对话中若普通点评未自动触发，建议在提示中显式提及 `dianping-assistant` 或由插件详情页点击「Try in chat」启动（无原生生图工具，且沙盒阻断外部气象 API，按规则自动降级）。
-- **Grok 网页端**：建议新建 Grok Project，在项目「说明」粘贴 `dist/dianping-assistant-web-instructions.md` 全文（实测 27,797 字可完整保存），同时在项目「文件」上传 `dist/dianping-assistant.zip` 供其 Python 沙盒自动解压运行脚本；独立「设置 → 技能 → 新技能」仅支持手填 Markdown 表单，不支持直接上传 `.zip`。
+- **ChatGPT 网页端**：推荐使用 ChatGPT 项目，在对话或项目设置中附带 `dist/dianping-assistant-web-instructions.md`（按「可执行脚本优先、无挂载时走原生直出」分流），配合项目自备授权人物与穿搭素材，并将模型推理档位切至高档（如 `6.2 Sol 高`）以保障门店检索与生图完整调用（实测默认 `6.2 即时` 档位易触发「图像生成失败」，且 `/skills` 与 `/plugins` 不会稳定挂载执行 `scripts/`）。若改用「技能（`/skills`）→ 添加 → 从电脑上传」传 `dist/dianping-assistant.zip`（上限 780 MiB），首次上传含脚本的 Skill 会弹出安全审查提示，需先点「批准技能」并经「在聊天中试用」挂载技能标签生效。如自备私人授权素材，也可在仓库外准备仅含授权图片（`.png`/`.jpg`/`.jpeg`/`.webp`）与不含密钥的资源 JSON 的专用目录，加 `--private-overlay /path/to/authorized-assets` 在本地打出 `dist/dianping-assistant-private.zip`（不要放入 `.env`、`dianping-private.json` 或 API Key 等本地配置，且 `--out-dir` 不能设在该目录内部；脚本会拒绝敏感字段与重名映射；私包导入网页端暂未实测）。
+- **Claude 网页端**：先在 `Settings → Capabilities` 确认开启「Create and edit files」，再前往「Plugins → Add → Upload plugin」上传 `dist/dianping-assistant.zip`；日常新对话中若普通点评未自动触发，建议在提示中显式提及 `dianping-assistant` 或由插件详情页点击「Try in chat」启动（本次 Free 账号 Sonnet 5.5 会话中无原生生图工具且沙盒阻断外部气象 API，按规则自动降级；`--private-overlay` 私包导入暂未实测）。
+- **Grok 网页端**：建议新建 Grok Project，在项目「说明」粘贴 `dist/dianping-assistant-web-instructions.md` 全文，同时在项目「文件」上传 `dist/dianping-assistant.zip` 供其 Python 沙盒自动解压运行脚本；独立「设置 → 技能 → 新技能」仅支持手填 Markdown 表单，不支持直接上传 `.zip`（`--private-overlay` 私包导入暂未实测）。
 
 不同网页端自带的联网、Python 与参考图生图能力不同，详见 [平台兼容性说明](compatibility.md)。
 

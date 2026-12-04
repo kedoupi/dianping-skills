@@ -65,7 +65,7 @@
 npx skills add kedoupi/dianping-skills --skill dianping-assistant
 ```
 
-- **网页端（ChatGPT / Claude / Grok 网页；2026-12-04 已完成公开包实机导入与基础对话验证，宿主能力差异及私有叠加包注意事项见兼容性说明）**：运行打包脚本生成单包压缩文件与单文件指令版，再按[安装指南](docs/getting-started.md)上传或导入：
+- **网页端（ChatGPT / Claude / Grok 网页；2026-12-04 已改版为可执行脚本优先、无挂载时原生直出的双轨执行，并在 ChatGPT 项目 `6.2 Sol 高` 完成图文实测，Claude / Grok 已于改版前验证公开包导入与对话；各宿主档位、沙盒与未测私包说明见兼容性说明）**：运行打包脚本生成单包压缩文件与单文件指令版，再按[安装指南](docs/getting-started.md)上传或导入：
 
 ```sh
 python3 scripts/package.py

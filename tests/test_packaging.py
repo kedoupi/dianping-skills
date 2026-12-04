@@ -9,7 +9,6 @@ import zipfile
 from pathlib import Path
 
 from scripts.package import (
-    MODULE_ORDER,
     SKILL_NAME,
     build_private_zip,
     build_public_zip,
@@ -19,22 +18,30 @@ from scripts.package import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+EXPECTED_MODULES = (
+    "review.md",
+    "note.md",
+    "venue.md",
+    "resources.md",
+    "visual.md",
+    "environment.md",
+    "watermark.md",
+    "home-diary.md",
+)
+EXPECTED_SCRIPTS = (
+    "amap_poi.py",
+    "camera_direction.py",
+    "environment_engine.py",
+    "home_lighting.py",
+    "home_workflow.py",
+    "local_repair.py",
+    "scene_review.py",
+    "watermark_gate.py",
+)
 EXPECTED_PUBLIC_ENTRIES = sorted(
     [f"{SKILL_NAME}/SKILL.md"]
-    + [f"{SKILL_NAME}/references/{name}" for name in MODULE_ORDER]
-    + [
-        f"{SKILL_NAME}/scripts/{name}"
-        for name in (
-            "amap_poi.py",
-            "camera_direction.py",
-            "environment_engine.py",
-            "home_lighting.py",
-            "home_workflow.py",
-            "local_repair.py",
-            "scene_review.py",
-            "watermark_gate.py",
-        )
-    ]
+    + [f"{SKILL_NAME}/references/{name}" for name in EXPECTED_MODULES]
+    + [f"{SKILL_NAME}/scripts/{name}" for name in EXPECTED_SCRIPTS]
 )
 
 
@@ -104,7 +111,7 @@ class PackagingTest(unittest.TestCase):
             out = Path(d) / "web.md"
             info = build_web_instructions(ROOT, out)
             text = out.read_text(encoding="utf-8")
-            self.assertEqual(info["modules"], list(MODULE_ORDER))
+            self.assertEqual(info["modules"], list(EXPECTED_MODULES))
             self.assertFalse(text.startswith("---\n"))
             self.assertNotIn("\nname: dianping-assistant\n", text)
             self.assertIn("# 大众点评助手", text)
@@ -112,7 +119,31 @@ class PackagingTest(unittest.TestCase):
             self.assertIn("## 内联模块：references/review.md", text)
             self.assertIn("## 内联模块：references/home-diary.md", text)
             self.assertIn("不包含 `scripts/*.py`", text)
+            self.assertIn("原生直出", text)
+            self.assertIn("照常运行对应脚本门禁", text)
             self.assertNotIn("../", text)
+        skill_md = (ROOT / "skills" / SKILL_NAME / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("原生直出", skill_md)
+        self.assertIn("唯一判定依据", skill_md)
+        watermark_md = (ROOT / "skills" / SKILL_NAME / "references" / "watermark.md").read_text(encoding="utf-8")
+        self.assertIn("不得因局部修复脚本不可用而跳过", watermark_md)
+        venue_md = (ROOT / "skills" / SKILL_NAME / "references" / "venue.md").read_text(encoding="utf-8")
+        self.assertIn("不阻断 `references/visual.md`", venue_md)
+        home_md = (ROOT / "skills" / SKILL_NAME / "references" / "home-diary.md").read_text(encoding="utf-8")
+        self.assertIn("通用居家创意直出流程", home_md)
+        self.assertIn("按实际原因分别披露", home_md)
+        self.assertIn("仅缺脚本", home_md)
+        self.assertIn("不得声称缺少固定住宅原图", home_md)
+        review_md = (ROOT / "skills" / SKILL_NAME / "references" / "review.md").read_text(encoding="utf-8")
+        self.assertNotIn("无脚本或网页端无法下载门店实拍", review_md)
+        self.assertIn("符合 `references/visual.md` 第 2 节的网页直出或宿主无法下载真实门店照片条件", review_md)
+        overview_md = (ROOT / "workflows" / "overview.md").read_text(encoding="utf-8")
+        self.assertIn("For the fixed-home two-stage path only", overview_md)
+        self.assertIn("skip the separate environment plate", overview_md)
+        home_v4_md = (ROOT / "docs" / "home-engine-v4.md").read_text(encoding="utf-8")
+        self.assertIn("never claim missing room originals when only scripts or", home_v4_md)
+        env_md = (ROOT / "skills" / SKILL_NAME / "references" / "environment.md").read_text(encoding="utf-8")
+        self.assertIn("双轨共用出图后目视验收与失败恢复", env_md)
         with self.assertRaises(ValueError):
             build_web_instructions(ROOT, ROOT / "skills" / "bad.md")
 
@@ -245,6 +276,27 @@ class PackagingTest(unittest.TestCase):
             (fake_root / "skills" / SKILL_NAME / "stray.tmp").write_text("bad", encoding="utf-8")
             with self.assertRaises(ValueError):
                 public_entries(fake_root)
+
+    def test_public_entries_rejects_missing_skill_md_and_extra_or_missing_scripts(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            missing_skill_md = base / "missing_skill_md"
+            shutil.copytree(ROOT / "skills", missing_skill_md / "skills")
+            (missing_skill_md / "skills" / SKILL_NAME / "SKILL.md").unlink()
+            with self.assertRaisesRegex(ValueError, "SKILL.md"):
+                public_entries(missing_skill_md)
+
+            extra_script = base / "extra_script"
+            shutil.copytree(ROOT / "skills", extra_script / "skills")
+            (extra_script / "skills" / SKILL_NAME / "scripts" / "extra.py").write_text("x = 1\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "EXPECTED_SCRIPTS"):
+                public_entries(extra_script)
+
+            missing_script = base / "missing_script"
+            shutil.copytree(ROOT / "skills", missing_script / "skills")
+            (missing_script / "skills" / SKILL_NAME / "scripts" / "amap_poi.py").unlink()
+            with self.assertRaisesRegex(ValueError, "EXPECTED_SCRIPTS"):
+                public_entries(missing_script)
 
 
 if __name__ == "__main__":

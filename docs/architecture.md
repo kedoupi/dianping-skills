@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [工作流](../workflows/overview.md)
 
-本项目不是独立运行的 SaaS 或图片 API。单一自包含的 `dianping-assistant` Skill（1 个入口 `SKILL.md` + 8 个单一职责模块）定义工作行为，宿主提供模型、搜索、文件和生图能力。同目录 Python 脚本执行确定性的安装检查、POI 查询、机位选择、水印门禁以及环境计算；打包脚本按目标平台导出 `.zip` 与单文件网页指令。
+本项目不是独立运行的 SaaS 或图片 API。单一自包含的 `dianping-assistant` Skill（1 个入口 `SKILL.md` + 8 个单一职责模块）定义工作行为，宿主提供模型、搜索、文件和生图能力。同目录 Python 脚本在当前会话可挂载执行时提供确定性的安装检查、POI 查询、机位选择、水印门禁与环境计算；无脚本挂载的网页宿主则走等价的原生直出与目视恢复路径。打包脚本按目标平台导出 `.zip` 与单文件网页指令。
 
 ```mermaid
 flowchart TD
@@ -37,7 +37,7 @@ flowchart TD
 
 真实消费信息来自用户体验与核验的门店资料；真实照片保留原内容，创意图独立标识。图像工作流读取实际可用参考，不把搜索结果名称当作已经使用的图片。
 
-居家模式独立于门店研究，使用私人固定场景与环境计算结果。详细流程参见 [HOME Lighting 研究](home-lighting-research.md)。
+居家模式独立于门店研究：具备 `HOME_ASSET_DIR` 完整固定住宅素材与可执行脚本时走两阶段分层与门禁流程，未挂载脚本或缺少/无法传入固定住宅素材时走通用居家创意直出流程并按实际原因分别披露，均独立标明非实拍（详见 [居家笔记规范](../skills/dianping-assistant/references/home-diary.md) 与 [HOME Lighting 研究](home-lighting-research.md)）。
 
 ## 数据与发布
 

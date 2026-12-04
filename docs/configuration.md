@@ -114,7 +114,7 @@ rooms 可选，用于覆盖脚本默认窗向、灯具和相邻借光设定；�
 
 ## 6. 宿主不支持环境变量怎么办？
 
-可在已安装 Skill 的私人 assets/resource-config.json 中配置同名键，路径相对于配置文件或明确项目目录；授权数据集可使用合法 HTTPS JSON。也可使用对应 Skill 私有 assets/portrait.webp、costumes.json、expressions.json 作为备用。显式项目上传优先。对于需要在 ChatGPT / Claude 网页端导入私人资源的场景，请在仓库外单独准备仅包含授权图片（`.png`/`.jpg`/`.jpeg`/`.webp`）与不含密钥的资源 JSON（如 `costumes.json`、`expressions.json`、`home/profile.json`）的专用目录，在本地通过 `python3 scripts/package.py --private-overlay /path/to/authorized-assets` 打入本地 `dist/dianping-assistant-private.zip`（勿上传公开仓库）。切勿指向包含 `.env`、`dianping-private.json` 或 API Key 的本地配置目录，且 `--out-dir` 不能位于该 overlay 目录内部；打包脚本也会自动拒绝含隐藏文件、敏感字段或不受支持后缀的文件。
+可在已安装 Skill 的私人 assets/resource-config.json 中配置同名键，路径相对于配置文件或明确项目目录；授权数据集可使用合法 HTTPS JSON。也可使用对应 Skill 私有 assets/portrait.webp、costumes.json、expressions.json 作为备用。显式项目上传优先（包括在 ChatGPT / Grok 项目来源区上传的授权人物与带随机哈希后缀的服装 JSON）。对于需要在 ChatGPT / Claude 网页端尝试随 `.zip` 导入私人资源的场景，请在仓库外单独准备仅包含授权图片（`.png`/`.jpg`/`.jpeg`/`.webp`）与不含密钥的资源 JSON（如 `costumes.json`、`expressions.json`、`home/profile.json`）的专用目录，在本地通过 `python3 scripts/package.py --private-overlay /path/to/authorized-assets` 打入本地 `dist/dianping-assistant-private.zip`（勿上传公开仓库）。切勿指向包含 `.env`、`dianping-private.json` 或 API Key 的本地配置目录，且 `--out-dir` 不能位于该 overlay 目录内部；打包脚本也会自动拒绝含隐藏文件、敏感字段或不受支持后缀的文件。本地私人打包流程与约束已通过自动化测试验证，在各网页端实机加载 `--private-overlay` 私包的效果与权限限制尚未测试，详见 [兼容性说明](compatibility.md)。
 
 ## 7. 检查是否配置成功
 
