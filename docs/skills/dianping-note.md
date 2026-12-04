@@ -1,12 +1,12 @@
-# dianping-note · 图文笔记、封面和居家日记
+# 内容笔记、封面和居家日记
 
-[四个 Skill](README.md) · [源码](../../skills/dianping-note/SKILL.md)
+[功能模块指南](README.md) · [笔记模块](../../skills/dianping-assistant/references/note.md) · [居家日记规范](../../skills/dianping-assistant/references/home-diary.md)
 
-## 独立调用与典型案例
+## 调用与典型案例
 
 作者此前上传歪九幺老火锅（亦庄店）的图片并要求写一篇大众点评笔记。可复现输入方式：
 
-> 使用 dianping-note，根据我上传的歪九幺老火锅（亦庄店）实际照片写一篇笔记。不要编造未提供的体验。
+> /note 根据我上传的歪九幺老火锅（亦庄店）实际照片写一篇笔记。不要编造未提供的体验。
 
 | 指令 | 具体用法 | 交付 |
 |---|---|---|

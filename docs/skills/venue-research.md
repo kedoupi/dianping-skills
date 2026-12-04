@@ -1,14 +1,14 @@
-# venue-research · 门店资料和真实环境调查
+# 门店资料和真实环境调查
 
-[四个 Skill](README.md) · [源码](../../skills/venue-research/SKILL.md)
+[功能模块指南](README.md) · [门店调查模块](../../skills/dianping-assistant/references/venue.md) · [POI 脚本](../../skills/dianping-assistant/scripts/amap_poi.py)
 
-## 独立调用
+## 独立查店调用
 
-> 使用 venue-research，调查歪九幺老火锅（亦庄店），核实具体分店、可查菜单信息、环境照片及来源。只要调查报告，不写点评、不生成图片。
+> 帮我调查歪九幺老火锅（亦庄店），核实具体分店、可查菜单信息、环境照片及来源。只要调查报告，不写点评、不生成图片。
 
 这是作者此前以该店为目标进行内容创作的真实输入场景；本示例未声称已有调查结果，实际运行时需重新查询。
 
-> 使用 venue-research，为为山也Park 查找可用的真实环境参考。先确认具体分店，只返回合法可取得的环境素材及来源。
+> 帮我为山也Park 查找可用的真实环境参考。先确认具体分店，只返回合法可取得的环境素材及来源。
 
 如果城市、分店存在重大歧义，先核实或澄清，不使用错误分店。
 
@@ -23,7 +23,7 @@
 可选高德官方 POI 接入（需授权 Key，使用安全配置注入）：
 
 ```sh
-python3 skills/venue-research/scripts/amap_poi.py "门店名称" --city "北京市"
+python3 skills/dianping-assistant/scripts/amap_poi.py "门店名称" --city "北京市"
 ```
 
 无 Key 仍可使用宿主合法公开搜索。不得编造调用结果；门店营业时间、菜单、价格等均要以实际来源为准。

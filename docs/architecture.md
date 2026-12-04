@@ -2,36 +2,36 @@
 
 [首页](../README.md) · [工作流](../workflows/overview.md)
 
-本项目不是独立运行的 SaaS 或图片 API。四个 Agent Skills 定义工作行为，宿主提供模型、搜索、文件和生图能力。可选 Python 脚本执行确定性的安装检查、POI 查询以及环境计算。
+本项目不是独立运行的 SaaS 或图片 API。单一自包含的 `dianping-assistant` Skill（1 个入口 `SKILL.md` + 8 个单一职责模块）定义工作行为，宿主提供模型、搜索、文件和生图能力。同目录 Python 脚本执行确定性的安装检查、POI 查询、机位选择、水印门禁以及环境计算；打包脚本按目标平台导出 `.zip` 与单文件网页指令。
 
 ```mermaid
 flowchart TD
- U["用户输入"] --> A["dianping-assistant"]
- A --> V["venue-research"]
- A --> N["dianping-note"]
- A --> C["virtual-tryon-assistant"]
- A --> E["共享环境引擎"]
+ U["用户输入"] --> A["dianping-assistant/SKILL.md"]
+ A --> R["references/review.md & note.md"]
+ A --> V["references/venue.md"]
+ A --> C["references/resources.md & visual.md"]
+ A --> H["references/home-diary.md (HOME V4 冻结)"]
+ R --> E["references/environment.md & watermark.md"]
  V --> E
- N --> E
  C --> E
- N --> L["HOME V4 房间适配"]
- L --> E
- E --> Q["事实与素材检查"]
- Q --> O["文案与独立影像"]
+ H --> E
+ E --> O["文案与独立影像"]
 ```
 
 ## 组件
 
 | 模块 | 文件 / 目录 | 责任 |
 |---|---|---|
-| 统一入口 | skills/dianping-assistant | 意图分流，真实点评，素材及验收 |
-| 门店 | skills/venue-research | 准确分店、来源可信度、授权背景 |
-| 笔记 | skills/dianping-note | 多图内容、创意封面、居家心情模式 |
-| 视觉 | skills/virtual-tryon-assistant | 授权身份参考、服装、表情 |
-| 共享环境 | skills/dianping-assistant/scripts/environment_engine.py | 太阳、天气、场景策略、提示与视觉检查记录 |
-| 固定住宅 | skills/dianping-note/scripts/home_lighting.py、home_workflow.py | 房间光源、缓存与阶段验收，复用共享计算 |
-| 运维 | scripts | 安装、doctor、源码哈希清单 |
-| 回归 | tests | 软件层确定性测试，不等同于生图视觉测试 |
+| 统一入口 | `skills/dianping-assistant/SKILL.md` | 意图分流、宿主能力分级、命令表与模块索引 |
+| 点评文案 | `references/review.md` | 真实消费点评、人设语气、事实核对与文案恢复 |
+| 笔记与换人 | `references/note.md` | 多图笔记、封面海报、同组穿搭锁定与角色替换流程 |
+| 门店调查 | `references/venue.md`、`scripts/amap_poi.py` | 精确分店、来源可信度、高德 POI 恢复、S–F 等级 |
+| 资源与视觉 | `references/resources.md`、`references/visual.md`、`scripts/camera_direction.py` | 统一资源解析、服装/表情/宠物参考、机位、融图与视觉恢复 |
+| 共享环境 | `references/environment.md`、`scripts/environment_engine.py`、`scripts/scene_review.py` | 太阳、天气、门店时刻重照、多主体物件验收 |
+| 水印门禁 | `references/watermark.md`、`scripts/watermark_gate.py`、`scripts/local_repair.py` | 自动水印检查、授权叠层修复与终图 `DELIVER` 门禁 |
+| 固定住宅 | `references/home-diary.md`、`scripts/home_lighting.py`、`scripts/home_workflow.py` | 房间光源、缓存指纹与双阶段验收，同级复用环境计算 |
+| 运维与打包 | `scripts/install.py`、`scripts/doctor.py`、`scripts/package.py`、`scripts/sync_manifest.py` | 安装、配置体检、跨平台 `.zip`/网页指令打包、源码清单 |
+| 回归 | `tests/` | 软件层确定性、结构防断链与打包测试，不等同于生图视觉测试 |
 
 ## 事实与视觉的分离
 

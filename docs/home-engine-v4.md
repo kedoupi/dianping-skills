@@ -2,7 +2,7 @@
 
 The motivating development case was a quiet morning-at-home diary: an earlier run reused a nighttime lighting reference when the weather query had been skipped. The correction retrieved a matching morning weather sample and generated a fresh sheer-curtain daylight scene before generating the portrait. No private image or personal location is distributed.
 
-The HOME lighting adapter now imports shared solar and weather calculations from the [Environment Engine](environment-engine.md). Install the cooperating skills together. The HOME-specific task ledger and cache behavior are unchanged.
+The HOME lighting adapter imports shared solar and weather calculations from the sibling [Environment Engine](environment-engine.md) inside the unified `dianping-assistant` skill. The HOME-specific task ledger and cache behavior are unchanged.
 
 ## Runtime contract
 
@@ -12,7 +12,7 @@ The HOME lighting adapter now imports shared solar and weather calculations from
 4. Inspect the environment and record all visual checks. Only a passed environment enables portrait prompt generation; the approved image hash is checked again.
 5. Generate and inspect the portrait; record all checks. The ledger allows two fixes after the initial failed review.
 
-See the [runtime commands](../skills/dianping-note/references/home-diary.md). The workflow is host-assisted: scripts enforce recorded states and hashes, not image perception or host tool execution. Visual verdicts must be based on actual inspection; generated images are not photographic evidence. The strict cache is deliberately conservative (even a new timestamp invalidates reuse). Tests use synthetic weather and dummy file bytes, not actual image rendering.
+See the [runtime commands](../skills/dianping-assistant/references/home-diary.md). The workflow is host-assisted: scripts enforce recorded states and hashes, not image perception or host tool execution. Visual verdicts must be based on actual inspection; generated images are not photographic evidence. The strict cache is deliberately conservative (even a new timestamp invalidates reuse). Tests use synthetic weather and dummy file bytes, not actual image rendering.
 
 ## Verification
 

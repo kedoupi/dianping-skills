@@ -2,7 +2,7 @@
 
 **研究日期：2026-11-30 · 当前实现：HOME Engine V4（[工作流升级](home-engine-v4.md)，共用[环境引擎](environment-engine.md)的太阳及天气计算）**
 
-本文记录居家心情笔记的研究背景、技术选型、设计决策、实际实现及验收边界。它不是建筑施工图、精确光照仿真报告或真实拍摄记录。运行规则以 [home-diary.md](../skills/dianping-note/references/home-diary.md) 为准。
+本文记录居家心情笔记的研究背景、技术选型、设计决策、实际实现及验收边界。它不是建筑施工图、精确光照仿真报告或真实拍摄记录。运行规则以 [home-diary.md](../skills/dianping-assistant/references/home-diary.md) 为准。
 
 ## 1. 背景与目标
 
@@ -85,10 +85,10 @@ flowchart TD
 
 ## 6. 实际运行
 
-实现：[`home_lighting.py`](../skills/dianping-note/scripts/home_lighting.py)，Python 3.9+。例如在仓库根目录：
+实现：[`home_lighting.py`](../skills/dianping-assistant/scripts/home_lighting.py)，Python 3.9+。例如在仓库根目录：
 
 ```sh
-python3 skills/dianping-note/scripts/home_lighting.py \
+python3 skills/dianping-assistant/scripts/home_lighting.py \
   --latitude 39.9 --longitude 116.4 --timezone Asia/Shanghai \
   --time 2026-11-30T12:30:00 --room living --curtain sheer
 ```
@@ -124,4 +124,4 @@ python3 -m unittest discover -s tests -v
 - 尚未实现精确室内照明测量、三维光线追踪、自动像素级视觉验收；衣着及表情完整参考调用和新会话端到端行为需要继续验证。
 - 私人房间图、人物照、实际居住信息、私人资源配置不进入公共仓库。真实心情文字与 AI 创意影像明确区分，不自动发布。
 
-相关文档：[配置](configuration.md) · [工作流](../workflows/overview.md) · [官方运行规则](../skills/dianping-note/references/home-diary.md) · [维护规范](maintenance.md)
+相关文档：[配置](configuration.md) · [工作流](../workflows/overview.md) · [官方运行规则](../skills/dianping-assistant/references/home-diary.md) · [维护规范](maintenance.md)

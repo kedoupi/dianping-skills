@@ -1,12 +1,12 @@
 # dianping-assistant · 普通点评与统一入口
 
-[四个 Skill](README.md) · [源码](../../skills/dianping-assistant/SKILL.md)
+[功能模块指南](README.md) · [入口源码](../../skills/dianping-assistant/SKILL.md) · [点评模块](../../skills/dianping-assistant/references/review.md)
 
-## 独立调用
+## 直接调用
 
-直接对 Agent 说：
+直接对 `dianping-assistant` 说：
 
-> 使用 dianping-assistant，帮我写一条大众点评。徐家屯铁锅炖（亦庄店），吃了排骨，整体不错，环境有点吵，仅文案。
+> 帮我写一条大众点评。徐家屯铁锅炖（亦庄店），吃了排骨，整体不错，环境有点吵，仅文案。
 
 或输入：
 
@@ -28,7 +28,7 @@
 
 用户此前另一实际输入：大头烤鸡·贵州大排档（北京总店），招牌烤鸡，整体不错、值得一试，仅文案。两种体验都可按同样流程处理，不提供未证实的细节。
 
-公开点评使用真实体验，图片如为创意图则独立标识。无生图工具时交付文案并说明缺项；不假称已生成。门店信息需要核验时调用 venue-research；内容笔记则调用 dianping-note。
+公开点评使用真实体验，图片如为创意图则独立标识。无生图工具时交付文案并说明缺项；不假称已生成。需要核实门店或创作内容笔记时，统一入口会自动调用对应的[门店调查](venue-research.md)与[内容笔记](dianping-note.md)模块。
 
 
 ## 光照策略

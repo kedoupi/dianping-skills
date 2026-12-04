@@ -1,5 +1,5 @@
 # Project workflow
-The four SKILL.md files and their references are the detailed implementation.
+`skills/dianping-assistant/SKILL.md` and its eight `references/` modules are the detailed implementation.
 
 1. Route intent: explicit command overrides defaults; bare venue → review; /diary or established home-diary context → home creative diary. Add photos to an existing event without resetting theme or outfit.
 2. Venue research: verify exact branch, public facts, sources, and image provenance; grades S/A/B = own venue interior/high quality/interior/exterior, C other branch, D other venue, F unavailable. Cross-venue material only for explicitly labeled private creativity.
@@ -19,7 +19,7 @@ Text-only skips image generation. Missing optional tool means transparent partia
 2. Resolve authorized private room references, location and local time. Run the lighting script before image generation; text-only skips this step.
 3. Combine model weather, approximate solar angles, window bearings, curtain/door state and configured lamps. Distinguish assumptions from model data.
 4. Create or reuse a matching lighting plate, then perform creative character composition with authorized references. Check room geometry, light sources, pose and camera viewpoint.
-5. Deliver the diary and separately identified AI creative imagery; do not present it as documentary photography. Check and retry according to the [home diary specification](../skills/dianping-note/references/home-diary.md).
+5. Deliver the diary and separately identified AI creative imagery; do not present it as documentary photography. Check and retry according to the [home diary specification](../skills/dianping-assistant/references/home-diary.md).
 
 See [research and implementation details](../docs/home-lighting-research.md).
 

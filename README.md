@@ -4,7 +4,7 @@
 
 **把真实消费体验、生活感受和照片，整理成可以自己审核发布的点评与生活笔记。**
 
-这是一套开源 AI 助手工作流。你可以在支持 Agent Skills 的工具里使用它：说一句自己的感受、发一张照片，或者提供想调查的门店名称，不需要自己编写提示词。
+这是一套开源 AI 助手工作流（现已合并为单一自包含的 `dianping-assistant` Skill）。你可以在支持 Agent Skills 的本地客户端或网页端使用它：说一句自己的感受、发一张照片，或者提供想调查的门店名称，不需要自己编写提示词。
 
 [快速开始](docs/getting-started.md) · [怎么使用](docs/usage.md) · [实际案例](docs/examples.md) · [English](README.en.md)
 
@@ -53,14 +53,23 @@
 
 ## 三步开始使用
 
-**1. 安装到你已有的 AI 助手。** 例如，对支持 Agent Skills 的助手发送：
+**1. 安装到你已有的 AI 助手。**
 
-> 帮我安装 https://github.com/kedoupi/dianping-skills 中的全部四个 Skill，检查可用能力，然后教我使用。
+- **本地客户端（Claude Code / Codex / Cursor 等）**：对助手发送：
+
+> 帮我安装 https://github.com/kedoupi/dianping-skills 中的 dianping-assistant Skill，检查可用能力，然后教我使用。
 
 也可以用终端安装（需要 Node.js 和网络）：
 
 ```sh
-npx skills add kedoupi/dianping-skills --skill '*'
+npx skills add kedoupi/dianping-skills --skill dianping-assistant
+```
+
+- **网页端（ChatGPT / Claude / Grok 网页，本地打包已测试，平台导入与端到端运行待验证）**：运行打包脚本生成单包压缩文件与单文件指令版，再按[安装指南](docs/getting-started.md)上传或导入：
+
+```sh
+python3 scripts/package.py
+# 输出：dist/dianping-assistant.zip 与 dist/dianping-assistant-web-instructions.md
 ```
 
 **2. 发第一条需求。** 推荐先从不需要图片工具的任务开始：
@@ -78,13 +87,13 @@ npx skills add kedoupi/dianping-skills --skill '*'
 | 首次安装、确认是否能用 | [快速开始](docs/getting-started.md) |
 | 不知道该怎么说、想看完整指令 | [使用手册](docs/usage.md) |
 | 想看真实案例和图文效果 | [案例库](docs/examples.md) |
-| 只使用其中某项能力 | [四个 Skill 独立使用](docs/skills/README.md) |
+| 只使用其中某项能力 | [功能模块按需使用](docs/skills/README.md) |
 | 配个人服装、表情、住宅或地图资源 | [资源配置](docs/configuration.md) |
 | 开发、研究、贡献或维护 | [开发者文档入口](docs/README.md#开发者) |
 
-## 关于四个 Skill
+## 关于功能模块
 
-你不需要记住这些名称：统一入口会根据你的需求协调它们。也可以明确指定独立执行。
+全部能力已收拢到单一自包含 Skill [dianping-assistant](skills/dianping-assistant/SKILL.md) 中。你不需要记住模块或命令名称，直接说需求即可自动分流，也可以通过文本命令单独触发：
 
 | 模块 | 职责 |
 |---|---|

@@ -1,5 +1,10 @@
 # Changelog
 
+## 单一自包含 Skill 合并与全平台打包
+
+- 将原四个耦合 Skill 收拢为单一自包含的 `skills/dianping-assistant/`（1 个 `SKILL.md` + 8 个单一职责模块 + 同目录 8 个脚本），消除跨目录复制与断链；保留 HOME V4 冻结行为。
+- 隔离 `tests/test_amap_poi.py` 工作目录与字节码环境变量；`scripts/install.py` 增加不破坏旧目录的迁移提示；新增 `scripts/package.py` 一键生成 `dist/dianping-assistant.zip`、可选 `--private-overlay` 本地私人包及 `dist/dianping-assistant-web-instructions.md`（适配 ChatGPT / Claude / Grok 网页端），并增加打包与文档链接自动测试。
+
 ## 自适应摄影第一阶段
 
 - 普通探店新增机位选择及场景/情绪/空间回归测试；保留原有时间光照与真实背景约束。

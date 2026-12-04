@@ -1,12 +1,12 @@
-# virtual-tryon-assistant · 虚拟试穿与摄影参考
+# 虚拟试穿与摄影参考
 
-[四个 Skill](README.md) · [源码](../../skills/virtual-tryon-assistant/SKILL.md)
+[功能模块指南](README.md) · [视觉摄影模块](../../skills/dianping-assistant/references/visual.md) · [资源配置模块](../../skills/dianping-assistant/references/resources.md)
 
-## 独立调用
+## 调用示例
 
 作者此前的真实试穿需求是：提供人物照片、隐形人台整套服装图片和姿势线稿，保持同一成年身份，准确参考服装的版型、颜色、材质、叠穿及配饰，按指定姿势生成全身效果。原始私人参考图不在公共仓库。
 
-> 使用 virtual-tryon-assistant，根据我上传的成年人物、服装与姿势参考生成一张全身虚拟试穿图。保持身份，按照服装原图还原穿搭，姿势参考仅控制动作。
+> 根据我上传的成年人物、服装与姿势参考生成一张全身虚拟试穿图。保持身份，按照服装原图还原穿搭，姿势参考仅控制动作。
 
 ![AI 试穿概念示意](../assets/tryon-demo.jpg)
 
@@ -30,6 +30,6 @@
 
 ## 摄影环境
 
-棚拍按用户指定柔光箱等光源，不依赖天气；独立街拍可指定地点时间；基于授权照片换装时保留原图光照。独立私人插件包含同源共享引擎支持文件。
+棚拍按用户指定柔光箱等光源，不依赖天气；独立街拍可指定地点时间；基于授权照片换装时保留原图光照。通过 `scripts/package.py` 打包的公共与私人压缩包均内含同源共享引擎文件。
 
 [统一环境光照说明](../environment-engine.md)。
