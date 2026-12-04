@@ -4,6 +4,7 @@
 
 - 将原四个耦合 Skill 收拢为单一自包含的 `skills/dianping-assistant/`（1 个 `SKILL.md` + 8 个单一职责模块 + 同目录 8 个脚本），消除跨目录复制与断链；保留 HOME V4 冻结行为。
 - 隔离 `tests/test_amap_poi.py` 工作目录与字节码环境变量；`scripts/install.py` 增加不破坏旧目录的迁移提示；新增 `scripts/package.py` 一键生成 `dist/dianping-assistant.zip`、可选 `--private-overlay` 本地私人包及 `dist/dianping-assistant-web-instructions.md`（适配 ChatGPT / Claude / Grok 网页端），并增加打包与文档链接自动测试。
+- 2026-12-04 完成公开包 `dist/dianping-assistant.zip` 与 `dist/dianping-assistant-web-instructions.md` 在 ChatGPT 网页端（`/skills`）、Claude 网页端（`Plugins`）、Grok 网页端（`Projects`）及 Codex / Claude Code 隔离本地安装的实测验证，并同步更新 `docs/compatibility.md` 与安装指南中的实际入口、沙盒脚本/联网/生图能力差异及触发说明。
 
 ## 自适应摄影第一阶段
 
