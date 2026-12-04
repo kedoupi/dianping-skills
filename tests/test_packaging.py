@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 from scripts.package import (
+    EXPECTED_SCRIPTS,
     MODULE_ORDER,
     SKILL_NAME,
     build_private_zip,
@@ -22,19 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_PUBLIC_ENTRIES = sorted(
     [f"{SKILL_NAME}/SKILL.md"]
     + [f"{SKILL_NAME}/references/{name}" for name in MODULE_ORDER]
-    + [
-        f"{SKILL_NAME}/scripts/{name}"
-        for name in (
-            "amap_poi.py",
-            "camera_direction.py",
-            "environment_engine.py",
-            "home_lighting.py",
-            "home_workflow.py",
-            "local_repair.py",
-            "scene_review.py",
-            "watermark_gate.py",
-        )
-    ]
+    + [f"{SKILL_NAME}/scripts/{name}" for name in EXPECTED_SCRIPTS]
 )
 
 
@@ -112,7 +101,10 @@ class PackagingTest(unittest.TestCase):
             self.assertIn("## 内联模块：references/review.md", text)
             self.assertIn("## 内联模块：references/home-diary.md", text)
             self.assertIn("不包含 `scripts/*.py`", text)
+            self.assertIn("原生直出", text)
             self.assertNotIn("../", text)
+        skill_md = (ROOT / "skills" / SKILL_NAME / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("原生直出", skill_md)
         with self.assertRaises(ValueError):
             build_web_instructions(ROOT, ROOT / "skills" / "bad.md")
 
@@ -245,6 +237,27 @@ class PackagingTest(unittest.TestCase):
             (fake_root / "skills" / SKILL_NAME / "stray.tmp").write_text("bad", encoding="utf-8")
             with self.assertRaises(ValueError):
                 public_entries(fake_root)
+
+    def test_public_entries_rejects_missing_skill_md_and_extra_or_missing_scripts(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            missing_skill_md = base / "missing_skill_md"
+            shutil.copytree(ROOT / "skills", missing_skill_md / "skills")
+            (missing_skill_md / "skills" / SKILL_NAME / "SKILL.md").unlink()
+            with self.assertRaisesRegex(ValueError, "SKILL.md"):
+                public_entries(missing_skill_md)
+
+            extra_script = base / "extra_script"
+            shutil.copytree(ROOT / "skills", extra_script / "skills")
+            (extra_script / "skills" / SKILL_NAME / "scripts" / "extra.py").write_text("x = 1\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "EXPECTED_SCRIPTS"):
+                public_entries(extra_script)
+
+            missing_script = base / "missing_script"
+            shutil.copytree(ROOT / "skills", missing_script / "skills")
+            (missing_script / "skills" / SKILL_NAME / "scripts" / "amap_poi.py").unlink()
+            with self.assertRaisesRegex(ValueError, "EXPECTED_SCRIPTS"):
+                public_entries(missing_script)
 
 
 if __name__ == "__main__":

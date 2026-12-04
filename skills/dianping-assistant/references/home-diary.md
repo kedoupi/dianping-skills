@@ -5,25 +5,26 @@
 ## 分流与私人资产
 收到 `/diary`（或心情笔记、居家日记、生活状态）时优先分流，不要求店名，不做门店研究；在明确的居家日记上下文后续简短心情也继承本模式。默认标题、自然正文、少量相关标签、1 张独立创意配图（明确数量或仅文案优先）。不编造日期、地点、当天动作、住宅所有权或消费行为。
 
-按 `references/resources.md` 的统一资源解析规则读取 `HOME_ASSET_DIR`（可为已安装本 Skill 的私有 `assets/home` 目录）；读取其中 `profile.json`、`layout.png`、`living.png`、`bedroom.png`、`kitchen.png`、`bathroom.png`、`dining.png`、`wardrobe.png`。真实读取对应参考并检查可用性；缺失时交付文案并报告不能保持既有固定空间，不凭空称图片是同一住宅。用户指定地点优先于私人配置；不使用 IP 推断位置。默认时区用配置，指定拍摄时间优先，否则当地现在。实际住宅/个人图库不得上传公开源码。
+按 `references/resources.md` 的统一资源解析规则读取 `HOME_ASSET_DIR`（可为已安装本 Skill 的私有 `assets/home` 目录）；读取其中 `profile.json`、`layout.png`、`living.png`、`bedroom.png`、`kitchen.png`、`bathroom.png`、`dining.png`、`wardrobe.png`。真实读取对应参考并检查可用性；**若固定住宅原图或 `profile.json` 缺失、或宿主运行时无法把私有房间原图传给生图工具时，不要阻塞生图或报错**：仍正常交付心情文案 **并** 调用宿主生图工具交付 1 张明确标注 `AI 创意影像·非实拍` 的通用居家创意配图（优先复用当前对话上传或项目来源中的授权人物/服装参考，如无人物参考也可纯创意家居场景或自然角色），同时如实披露 `缺少固定住宅原图，本图为通用居家创意场景而非固定同一住宅`，绝不凭空声称是同一住宅。用户指定地点优先于私人配置；不使用 IP 推断位置。默认时区用配置，指定拍摄时间优先，否则当地现在。实际住宅/个人图库不得上传公开源码。
 
-## 环境计算（图片任务前）
-运行 `scripts/home_lighting.py`，通过 `--latitude` `--longitude` `--timezone` `--profile` `--time` `--room` `--curtain` `--lamps` 和可选 `--door-open` 显式传入参数。无脚本运行工具时联网查对应时段天气并计算太阳位置，无法计算则明确未知、不编数字。位置和时间必须与任务一致。天气为天气模型估计，日出日落及小时辐照来自 Open-Meteo；脚本太阳角度为近似天文计算，不是实测。若网络不可用用宿主天气工具补查；仍无法取得则报告降级并使用明确假设的漫射光，不虚构晴雨或辐照值。
+## 环境计算与原生直出天气（图片任务前）
+- **当前会话可直接运行脚本时**：运行 `scripts/home_lighting.py`，通过 `--latitude` `--longitude` `--timezone` `--profile` `--time` `--room` `--curtain` `--lamps` 和可选 `--door-open` 显式传入参数。
+- **无脚本挂载 / 原生直出路径**：当前会话无法运行 `scripts/home_lighting.py` 时，直接跳过脚本，优先使用宿主联网/天气工具查对应地点时段天气并按当地时刻推算太阳方位高低；仍无法联网或仅知城市与时段时，以柔和自然光或明确创作假设（如上海冬日下午柔光）直接推进生图并披露 `未运行脚本门禁（原生直出）`，绝不虚构具体实测天气或辐照数字，也不因未跑脚本而停掉配图。
+- 天气为天气模型估计，日出日落及小时辐照来自 Open-Meteo；脚本太阳角度为近似天文计算，不是实测。
 
 根据固定窗向、太阳方位高度、窗帘、房门、灯具开关推导可能入射光；窗帘是滤光/遮挡物而非发光体。无窗房间只有已设定人工光和可能的门口间接光；遮光帘关闭时不出现直射光斑。夜间不出现阳光。白天可能开灯、夜间可能从相邻房间借光。室内无实时传感器，开关、窗帘和灯具色温均为创作假设；明确示意，不伪称实测。未知楼体遮挡、尺寸及反射率时不能精确计算照度或光斑坐标。
 
-## 执行门禁（有脚本环境必须使用）
-将 `home_lighting.py` 的 JSON 保存至本次任务独立目录 `context.json`；默认先联网，不主动使用 `--offline`，天气不可用先重试并查询宿主天气。只有仍无法取得模型数据时使用 `--degraded`，明确记录假设，不将降级视为完整天气验收。
+## 执行门禁（区分脚本与原生直出）
+**仅在当前会话同时可直接运行 `scripts/` 脚本且可传入私有固定住宅原图与 `profile.json` 时，必须完整执行以下双阶段门禁：**
+1. 将 `scripts/home_lighting.py` 的 JSON 保存至本次任务独立目录 `context.json`；默认先联网，不主动使用 `--offline`，天气不可用先重试并查询宿主天气。只有仍无法取得模型数据时使用 `--degraded`，明确记录假设，不将降级视为完整天气验收。
+2. 使用 `scripts/home_workflow.py prepare --context context.json --profile 实际profile路径 --room 实际房间原图路径 --layout 实际布局图路径 --task task.json`；降级时附 `--degraded`。
+3. 调用 `prompt --task task.json --stage environment` 并将完整输出作为底图生成指令的一部分。默认重新生成，缓存仅允许同一计算上下文及原始素材哈希完全匹配、具有已验收记录及相同图片哈希时复用；不允许仅按房间名、昼夜近似或灯具相同复用。
+4. 环境底图、人物图、`/add` 和 `/revise` 每次均实际附上 `prompt` 指定的该房间原图。每扇窗分别对照窗框、对面建筑、树干及遮挡次序，换机位允许合理视差和裁切；参考未覆盖的方向应收紧构图。同房间跨对话从私有房间原图恢复；不把上一张生成图当作唯一窗景依据。无窗、遮光帘关闭或窗在画外时，确认没有凭空露出的景物。
+5. 实际查看底图后，将 `window_view`、`layout`、`curtain`、`lamps`、`light_direction`、`exposure` 各项真实布尔结果写入 `checks.json`，执行 `review --task task.json --stage environment --image 实际底图 --checks checks.json`；缓存复用额外附 `--cache 已验收记录文件`。仅 `stage` 为 `portrait` 才生成角色图，调用 `prompt --task task.json --stage portrait --environment 实际底图` 并传入已验收底图和授权参考。
+6. 实际查看角色图后写入 `identity`、`window_view`、`layout`、`curtain`、`lamps`、`light_direction`、`exposure`、`selfie`、`outfit`、`expression`、`ai_label` 的逐项布尔结果（`ai_label` 可由交付文字实现），执行同一 `review` 命令，`stage` 改为 `portrait` 并使用最终图与对应检查文件。仅 `complete` 可标为验收完成；失败最多两次修复，仍失败明确披露。检查必须基于真实观察，禁止为通过门禁预填 `true`。任务记录、哈希及图片均属私人运行数据，不提交 GitHub。
 
-使用 `scripts/home_workflow.py prepare --context context.json --profile 实际profile路径 --room 实际房间原图路径 --layout 实际布局图路径 --task task.json`；降级时附 `--degraded`。
-
-调用 `prompt --task task.json --stage environment` 并将完整输出作为底图生成指令的一部分。默认重新生成，缓存仅允许同一计算上下文及原始素材哈希完全匹配、具有已验收记录及相同图片哈希时复用；不允许仅按房间名、昼夜近似或灯具相同复用。
-
-环境底图、人物图、`/add` 和 `/revise` 每次均实际附上 `prompt` 指定的该房间原图。每扇窗分别对照窗框、对面建筑、树干及遮挡次序，换机位允许合理视差和裁切；参考未覆盖的方向应收紧构图。阴晴、季节及昼夜可以改变亮度、枝叶和能见度。同房间跨对话从私有房间原图恢复；不把上一张生成图当作唯一窗景依据。无窗、遮光帘关闭或窗在画外时，确认没有凭空露出的景物。
-
-实际查看底图后，将 `window_view`、`layout`、`curtain`、`lamps`、`light_direction`、`exposure` 各项真实布尔结果写入 `checks.json`，执行 `review --task task.json --stage environment --image 实际底图 --checks checks.json`；缓存复用额外附 `--cache 已验收记录文件`。仅 `stage` 为 `portrait` 才生成角色图，调用 `prompt --task task.json --stage portrait --environment 实际底图` 并传入已验收底图和授权参考。
-
-实际查看角色图后写入 `identity`、`window_view`、`layout`、`curtain`、`lamps`、`light_direction`、`exposure`、`selfie`、`outfit`、`expression`、`ai_label` 的逐项布尔结果（`ai_label` 可由交付文字实现），执行同一 `review` 命令，`stage` 改为 `portrait` 并使用最终图与对应检查文件。仅 `complete` 可标为验收完成；失败最多两次修复，仍失败明确披露。检查必须基于真实观察，禁止为通过门禁预填 `true`。脚本验证状态和文件哈希，不自动识别像素或调用宿主图像工具。无脚本环境时依同样阶段人工执行并披露门禁不可用。任务记录、哈希及图片均属私人运行数据，不提交 GitHub。
+**无脚本挂载 / 网页直出或缺少固定住宅原图路径：**
+- 当当前会话无法直接运行 `scripts/home_workflow.py`（如 ChatGPT 网页端、单文件网页指令或未挂载 `scripts/` 的宿主）或无法传入固定住宅原图时，**不要尝试衔接并不存在的本地门禁文件，也不要因此扣留图片或报生图失败**；直接将地点、时段、光线描述与可用参考图（如对话上传图或项目来源中已有的授权头像/穿搭）直接传给宿主生图工具生成 1 张居家心情配图，随后目视核对环境光、人物神态与构图并交付，单列标明 `AI 创意影像·非实拍`、是否运行脚本门禁与是否含固定住宅原图。
 
 ## 分层流程与自然肖像
 先根据房间原图生成独立的环境光照底图（或重用同房间同条件已验收底图）；对照布局检查门窗、灯具、窗帘及光源，再实际把底图与授权人物、服装及可用表情参考分别输入图像工具。底图是此轮光源和空间基准；身份参考不提供光源。按 `references/resources.md` 读取服装与表情数据库，选择合乎季节与居家状态的记录，保持同组服装一致；不可用时自然搭配、不编造编号。动作采用靠坐、蜷坐、倚靠、侧头、轻松托腮、自然视线等，优先用户感受，避免雷同微笑或固定模板。
