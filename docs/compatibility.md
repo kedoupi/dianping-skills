@@ -6,11 +6,11 @@
 
 | 客户端 | 如何安装 | 已验证范围与限制 |
 |---|---|---|
-| Codex | `scripts/install.py --agent codex` 或 `npx skills add` | 统一单包合并前曾做本地安装测试；合并后尚未重测真机运行 |
-| Claude Code | `scripts/install.py --agent claude-code` 或 `npx skills add` | 统一单包合并前曾做本地安装测试；合并后尚未重测真机运行 |
-| ChatGPT 网页端 | 运行 `python3 scripts/package.py` 上传 `dist/dianping-assistant.zip`（或局部 `--private-overlay` 私包） | **历史记录**：拆包合并前私人插件 1.32.0 曾合并四个入口并比对 22 个业务文件；**新版单包 `dianping-assistant.zip` 尚未在新对话端到端实测**（网页沙盒通常受限外网，影响高德与天气查询） |
-| Claude 网页端 | 在 Customize → Skills 上传 `dist/dianping-assistant.zip`（开启 Code execution） | **待实测**（阶段 4 验证）；网页端默认无原生参考图生图/编辑工具，未外接 MCP 生图工具时视觉链路按规则降级为纯文案/门店调查 |
-| Grok 网页端 | 通过 Grok Skills/Projects 上传 `dist/dianping-assistant.zip` 或导入 `dist/dianping-assistant-web-instructions.md` | **待实测**（阶段 4 验证）；若网页环境不执行本地 Python 脚本，环境计算与门禁按规则降级人工核对并披露 |
+| Codex | `scripts/install.py --agent codex` 或 `npx skills add` | 2026-12-04 隔离项目通过 `scripts/install.py --agent codex` 安装与 17/17 文件 SHA-256 校验通过；统一单包后尚未在实时 CLI 对话中重测 |
+| Claude Code | `scripts/install.py --agent claude-code` 或 `npx skills add` | 2026-12-04 隔离项目通过 `scripts/install.py --agent claude-code` 安装与 17/17 文件 SHA-256 校验通过；统一单包后尚未在实时 CLI 对话中重测 |
+| ChatGPT 网页端 | 运行 `python3 scripts/package.py`，在「技能（`/skills`）→ 添加 → 从电脑上传」上传 `dist/dianping-assistant.zip`（上限 780 MiB；或加 `--private-overlay` 打本地私包） | **2026-12-04 公开单包实测通过**：独立安装于 `/skills`（与 `/plugins` 中历史 `1.32.0` 私人插件互不冲突，历史 `1.32.0` 曾合并四个入口并比对 22 个业务文件）；首次上传含脚本的 Skill 会触发安全提示「需要审核」，点击「批准技能」后经「在聊天中试用」挂载技能标签生效，`/help` 与仅文案点评均符合规则且不编造细节；`/diary` 读取 `home-diary.md`，具 Python 容器与原生生图能力，但 Skill `scripts/` 未自动挂载进 Python 容器，脚本门禁按规则降级披露；普通新对话未挂技能标签时可能与旧插件混淆；本轮未测 `--private-overlay` 私包与线上插件升级 |
+| Claude 网页端 | 先在 `Settings → Capabilities` 开启「Create and edit files」，再在「Plugins → Add → Upload plugin」上传 `dist/dianping-assistant.zip` | **2026-12-04 公开单包实测通过（功能受沙盒网络与工具限制）**：Free 账号（Sonnet 5.5）上传后直接可用（`v1`）；`/diary` 可自动加载 Skill，而新对话中的 `/help` 或普通点评建议显式提及 `dianping-assistant` 或由插件详情页「Try in chat」发起；容器内置 Python 3.12（含 Pillow / NumPy / SciPy）并已挂载 Skill 目录，成功实跑 `scripts/home_lighting.py`，但沙盒网络无法访问 Open-Meteo 等外部接口（退回 `--offline` 降级模式），且当前网页会话无原生图像生成/编辑工具（按规则降级仅文案并披露） |
+| Grok 网页端 | 推荐新建 Grok Project：在项目「说明」粘贴 `dist/dianping-assistant-web-instructions.md` 全文，并在项目「文件」上传 `dist/dianping-assistant.zip`（独立「设置 → 技能 → 新技能」仅为手填 Markdown 表单，不支持 `.zip`） | **2026-12-04 公开单包与单文件指令实测全通过**（隔离测试项目）：27,797 字单文件指令可完整保存不截断；与 `.zip` 联合配置后，`/help`、仅文案点评与 `/diary` 均可自动触发，Python 3.10 沙盒自动解压并实跑 `scripts/home_lighting.py`（成功联网获取 Open-Meteo 天气与太阳角度），可调用原生生图并标注 `AI 创意影像·非实拍`、如实披露缺少私有住宅资产（若仅上传 `.zip` 而不配项目「说明」，需在对话中点名该文件才会读取；本轮未测 `--private-overlay` 私包） |
 | Cursor、Gemini CLI、OpenCode、GitHub Copilot、Pi、Kimi Code | 按标准安装器文档安装 `dianping-assistant` | 目标环境，尚未逐一实际验证 |
 | 其他宿主 | 导入 `dist/dianping-assistant.zip` 或 `dist/dianping-assistant-web-instructions.md` | 尚未验证 |
 
