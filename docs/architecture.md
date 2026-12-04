@@ -37,7 +37,7 @@ flowchart TD
 
 真实消费信息来自用户体验与核验的门店资料；真实照片保留原内容，创意图独立标识。图像工作流读取实际可用参考，不把搜索结果名称当作已经使用的图片。
 
-居家模式独立于门店研究：具备 `HOME_ASSET_DIR` 固定住宅原图与可执行脚本时走两阶段分层与门禁流程，缺少固定住宅原图或无脚本挂载时走通用居家创意直出流程，均独立标明非实拍（详见 [居家笔记规范](../skills/dianping-assistant/references/home-diary.md) 与 [HOME Lighting 研究](home-lighting-research.md)）。
+居家模式独立于门店研究：具备 `HOME_ASSET_DIR` 完整固定住宅素材与可执行脚本时走两阶段分层与门禁流程，未挂载脚本或缺少/无法传入固定住宅素材时走通用居家创意直出流程并按实际原因分别披露，均独立标明非实拍（详见 [居家笔记规范](../skills/dianping-assistant/references/home-diary.md) 与 [HOME Lighting 研究](home-lighting-research.md)）。
 
 ## 数据与发布
 
