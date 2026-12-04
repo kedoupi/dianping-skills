@@ -5,7 +5,7 @@
 - 将原四个耦合 Skill 收拢为单一自包含的 `skills/dianping-assistant/`（1 个 `SKILL.md` + 8 个单一职责模块 + 同目录 8 个脚本），消除跨目录复制与断链；保留 HOME V4 冻结行为。
 - 隔离 `tests/test_amap_poi.py` 工作目录与字节码环境变量；`scripts/install.py` 增加不破坏旧目录的迁移提示；新增 `scripts/package.py` 一键生成 `dist/dianping-assistant.zip`、可选 `--private-overlay` 本地私人包及 `dist/dianping-assistant-web-instructions.md`（适配 ChatGPT / Claude / Grok 网页端），并增加打包与文档链接自动测试。
 - 2026-12-04 按各宿主真实格式完成实测并同步 `docs/compatibility.md` 与安装指南：ChatGPT `/skills` 传 `.zip`、Claude `Plugins` 传 `.zip`、Grok `Projects` 配单文件指令 + `.zip`、Codex / Claude Code 测隔离安装（未在实时 CLI 对话重测）。
-- 2026-12-04 新增**原生直出优先双轨执行**：在未直接挂载可执行 `scripts/` 的网页宿主环境，跳过脚本门禁改用原生搜索、原生生图/编辑与目视验收交付（不因脚本或私人住宅原图缺失阻塞或报错），补充项目来源哈希文件兼容并收紧 `/text` 边界；同步加固 `scripts/package.py` 的 `EXPECTED_SCRIPTS` 清单校验与单文件网页指令提示，并在 ChatGPT 项目（`6.2 Sol 高`）实测跑通 `/test` 探店点评与 `/test /diary` 居家日记图文交付。
+- 2026-12-04 新增**实际可执行脚本优先、无挂载时原生直出**的双轨执行：按当前会话是否真实挂载并可执行对应 `scripts/` 分流，在未挂载脚本的网页端跳过脚本门禁直出图文并保留等价目视验收与有限次修复恢复，同时分离固定住宅分层流程与缺住宅原图时的通用居家创意配图、将 `scripts/local_repair.py` 与 `scripts/watermark_gate.py` 门禁解耦、明确 `F` 级仅阻断真实门店合成不阻断网页创意配图；补充项目来源哈希文件识别与 `/text` 边界，加固 `scripts/package.py` 的 `EXPECTED_SCRIPTS` 清单校验，并在 ChatGPT 项目（`6.2 Sol 高`）实测通过 `/test` 探店点评与 `/test /diary` 居家日记图文交付（Claude / Grok 于双轨改版前完成基础导入与对话实测）。
 
 ## 自适应摄影第一阶段
 

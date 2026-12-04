@@ -9,8 +9,6 @@ import zipfile
 from pathlib import Path
 
 from scripts.package import (
-    EXPECTED_SCRIPTS,
-    MODULE_ORDER,
     SKILL_NAME,
     build_private_zip,
     build_public_zip,
@@ -20,9 +18,29 @@ from scripts.package import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+EXPECTED_MODULES = (
+    "review.md",
+    "note.md",
+    "venue.md",
+    "resources.md",
+    "visual.md",
+    "environment.md",
+    "watermark.md",
+    "home-diary.md",
+)
+EXPECTED_SCRIPTS = (
+    "amap_poi.py",
+    "camera_direction.py",
+    "environment_engine.py",
+    "home_lighting.py",
+    "home_workflow.py",
+    "local_repair.py",
+    "scene_review.py",
+    "watermark_gate.py",
+)
 EXPECTED_PUBLIC_ENTRIES = sorted(
     [f"{SKILL_NAME}/SKILL.md"]
-    + [f"{SKILL_NAME}/references/{name}" for name in MODULE_ORDER]
+    + [f"{SKILL_NAME}/references/{name}" for name in EXPECTED_MODULES]
     + [f"{SKILL_NAME}/scripts/{name}" for name in EXPECTED_SCRIPTS]
 )
 
@@ -93,7 +111,7 @@ class PackagingTest(unittest.TestCase):
             out = Path(d) / "web.md"
             info = build_web_instructions(ROOT, out)
             text = out.read_text(encoding="utf-8")
-            self.assertEqual(info["modules"], list(MODULE_ORDER))
+            self.assertEqual(info["modules"], list(EXPECTED_MODULES))
             self.assertFalse(text.startswith("---\n"))
             self.assertNotIn("\nname: dianping-assistant\n", text)
             self.assertIn("# 大众点评助手", text)
@@ -102,9 +120,19 @@ class PackagingTest(unittest.TestCase):
             self.assertIn("## 内联模块：references/home-diary.md", text)
             self.assertIn("不包含 `scripts/*.py`", text)
             self.assertIn("原生直出", text)
+            self.assertIn("照常运行对应脚本门禁", text)
             self.assertNotIn("../", text)
         skill_md = (ROOT / "skills" / SKILL_NAME / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("原生直出", skill_md)
+        self.assertIn("唯一判定依据", skill_md)
+        watermark_md = (ROOT / "skills" / SKILL_NAME / "references" / "watermark.md").read_text(encoding="utf-8")
+        self.assertIn("不得因局部修复脚本不可用而跳过", watermark_md)
+        venue_md = (ROOT / "skills" / SKILL_NAME / "references" / "venue.md").read_text(encoding="utf-8")
+        self.assertIn("不阻断 `references/visual.md`", venue_md)
+        home_md = (ROOT / "skills" / SKILL_NAME / "references" / "home-diary.md").read_text(encoding="utf-8")
+        self.assertIn("通用居家创意直出流程", home_md)
+        env_md = (ROOT / "skills" / SKILL_NAME / "references" / "environment.md").read_text(encoding="utf-8")
+        self.assertIn("双轨共用出图后目视验收与失败恢复", env_md)
         with self.assertRaises(ValueError):
             build_web_instructions(ROOT, ROOT / "skills" / "bad.md")
 

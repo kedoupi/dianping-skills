@@ -239,9 +239,9 @@ def build_web_instructions(root, output_path):
         raise ValueError("Reference modules out of sync with MODULE_ORDER")
     banner = (
         "<!-- Auto-generated from skills/dianping-assistant/ via scripts/package.py -->\n\n"
-        "> 单文件网页端指令说明（由 `skills/dianping-assistant/` 扁平化生成，**原生直出优先模式**）：\n"
+        "> 单文件网页端指令说明（由 `skills/dianping-assistant/` 扁平化生成）：\n"
         "> - 正文中的所有 `references/<模块>.md` 路径均对应下方同文件内的 `## 内联模块：references/<模块>.md` 章节，请直接在本文件内查找，勿尝试读取外部独立模块文件。\n"
-        "> - 本单文件模式不包含 `scripts/*.py` 确定性脚本：即使宿主具备 Python 环境，也不要尝试读取或运行 `scripts/` 门禁，直接走各模块内的「原生直出路径」——调用宿主原生联网检索、原生图片生成/编辑以及当前对话上传或项目「来源 / 文件」区已提供的参考文件，完成图文交付与目视验收；仅在结果外简短标注 `未运行脚本门禁（原生直出）`，不得因未运行脚本而报错、扣留图片或降级为仅文案。"
+        "> - 本单文件本身不包含 `scripts/*.py` 确定性脚本，请严格按第二节「当前会话实际可执行状态」分流：若同时加载的 `.zip` 等资产已在当前会话挂载且可直接运行 `scripts/` 脚本（如部分项目沙盒），照常运行对应脚本门禁；**仅当当前会话未挂载或无法直接运行对应 `scripts/*.py`** 时，立即走各模块内的「原生直出路径」——调用宿主原生联网检索、原生图片生成/编辑及可用参考文件完成图文交付并做等价目视验收与恢复，简短标注 `未运行脚本门禁（原生直出）`，不得因未挂载脚本而报错、扣留图片或降级为仅文案。"
     )
     sections = [banner, skill_text.strip()]
     for name in MODULE_ORDER:

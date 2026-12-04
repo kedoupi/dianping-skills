@@ -6,6 +6,8 @@ The HOME lighting adapter imports shared solar and weather calculations from the
 
 ## Runtime contract
 
+This strict two-stage contract applies only to fixed-home runs where both `scripts/` are executable and private `HOME_ASSET_DIR` room originals (`profile.json`, room photos, `layout.png`) can be passed into the image workflow. When room originals are absent or scripts are not mounted in the host session, follow the generic creative home fallback in [the home diary spec](../skills/dianping-assistant/references/home-diary.md) (generate one labeled creative illustration directly without looking for missing room plates, keeping visual checks, bounded retries, and missing-asset disclosures).
+
 1. Run the lighting calculator online and save context JSON; retry once, then try host weather. Explicitly mark unavailable or unverified weather as degraded.
 2. Prepare the task with the profile, room and layout reference hashes.
 3. Generate the environment using the programmatically built context prompt; exact context and image hashes are required for cache reuse.
