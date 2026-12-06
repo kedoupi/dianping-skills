@@ -45,7 +45,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Check conflict markers and whitespace
+      - name: Check full tracked tree for conflict markers and whitespace
         run: |
           set -euo pipefail
           git diff --check "$(git hash-object -t tree /dev/null)" HEAD
+      - name: Check pull request commit range for conflict markers and whitespace
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "pull_request" ] && [ -n "${BASE_SHA}" ]; then
+            git diff --check "${BASE_SHA}" HEAD
+          fi

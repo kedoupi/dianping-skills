@@ -120,9 +120,27 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(len(skill_cmds), 11)
         self.assertEqual(skill_cmds, usage_cmds)
 
-        self.assertIn("## 二、", skill_md)
-        self.assertIn("scripts/", skill_md)
-        self.assertIn("原生直出", skill_md)
+        sec2_match = re.search(r"^## 二、.*?(?=^## |\Z)", skill_md, re.M | re.S)
+        self.assertIsNotNone(sec2_match)
+        sec2 = sec2_match.group(0)
+        self.assertIn("可执行", sec2)
+        self.assertIn("优先", sec2)
+        self.assertIn("scripts/", sec2)
+        self.assertIn("原生直出", sec2)
+
+        env_md = (ROOT / "skills" / SKILL_NAME / "references" / "environment.md").read_text(encoding="utf-8")
+        wm_md = (ROOT / "skills" / SKILL_NAME / "references" / "watermark.md").read_text(encoding="utf-8")
+        for doc_name, doc_text in (("environment.md", env_md), ("watermark.md", wm_md)):
+            self.assertIn("目视", doc_text, f"{doc_name} must require visual review")
+            self.assertTrue("修复" in doc_text or "恢复" in doc_text, f"{doc_name} must describe bounded recovery")
+
+        home_md = (ROOT / "skills" / SKILL_NAME / "references" / "home-diary.md").read_text(encoding="utf-8")
+        for anchor in ("scripts/home_workflow.py", "profile.json", "layout.png", "固定住宅", "通用居家"):
+            self.assertIn(anchor, home_md)
+
+        venue_md = (ROOT / "skills" / SKILL_NAME / "references" / "venue.md").read_text(encoding="utf-8")
+        self.assertIn("references/visual.md", venue_md)
+        self.assertIn("AI 创意示意图·非实拍", venue_md)
 
         referenced_scripts = set()
         for name in MODULE_ORDER:

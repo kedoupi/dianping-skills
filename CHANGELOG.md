@@ -1,5 +1,12 @@
 # Changelog
 
+## CI 门禁加固、打包凭据值校验与文档纠偏
+
+- `.github/workflows/ci.yml` 新增覆盖 `push` 与 `pull_request` 的 `secret-scan`（官方 `gitleaks v8.30.1` SHA-256 校验后扫描历史与工作区）与 `diff-check`（全树及 PR 区间冲突标记与空白符检查）；`.gitignore` 补加 `project_sources/`。
+- `scripts/package.py` 在 `_check_json_no_credentials` 增加常见凭据值模式拦截（不回显敏感值）；`scripts/sync_manifest.py` 新增只读 `--verify <installed_dir>` 逐字节 SHA-256 校验（自动排除私人 `assets/`、缓存与特定宿主插件清单，不输出私有路径或未知文件名）。
+- `tests/` 扩展全仓 `git ls-files` 私人文件与图片登记门禁、扩展链接/`CLAUDE.md`/frontmatter/`README` 同步与 AST CLI/JSON 一致性校验，并将网页指令测试重构为结构、语义锚点与字节预算断言。
+- 修复 `docs/skills/dianping-assistant.md` 光照策略与现行视觉/环境规范的冲突，并在 `docs/maintenance.md`、`docs/environment-engine.md`、`docs/skills/README.md` 与 `docs/architecture.md` 标注 2026-11-30 历史快照、兼容文件名与校验用法（未改动 `skills/`）。
+
 ## 单一自包含 Skill 合并与全平台打包
 
 - 将原四个耦合 Skill 收拢为单一自包含的 `skills/dianping-assistant/`（1 个 `SKILL.md` + 8 个单一职责模块 + 同目录 8 个脚本），消除跨目录复制与断链；保留 HOME V4 冻结行为。

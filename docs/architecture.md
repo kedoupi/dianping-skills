@@ -30,7 +30,7 @@ flowchart TD
 | 共享环境 | `references/environment.md`、`scripts/environment_engine.py`、`scripts/scene_review.py` | 太阳、天气、门店时刻重照、多主体物件验收 |
 | 水印门禁 | `references/watermark.md`、`scripts/watermark_gate.py`、`scripts/local_repair.py` | 自动水印检查、授权叠层修复与终图 `DELIVER` 门禁 |
 | 固定住宅 | `references/home-diary.md`、`scripts/home_lighting.py`、`scripts/home_workflow.py` | 房间光源、缓存指纹与双阶段验收，同级复用环境计算 |
-| 运维与打包 | `scripts/install.py`、`scripts/doctor.py`、`scripts/package.py`、`scripts/sync_manifest.py` | 安装、配置体检、跨平台 `.zip`/网页指令打包、源码清单 |
+| 运维与打包 | `scripts/install.py`、`scripts/doctor.py`、`scripts/package.py`、`scripts/sync_manifest.py` | 安装、配置体检、跨平台 `.zip`/网页指令打包、源码清单与安装副本校验 |
 | 回归 | `tests/` | 软件层确定性、结构防断链与打包测试，不等同于生图视觉测试 |
 
 ## 事实与视觉的分离

@@ -53,6 +53,13 @@ def _clean_env():
 
 
 def _find_private_repo_violations(tracked_paths, assets_readme_text):
+    """Return repo-policy violations across tracked paths; complements owner review and gitleaks."""
+    cases_marker = "## Owner-authorized development cases"
+    cases_section = (
+        assets_readme_text.split(cases_marker, 1)[1]
+        if cases_marker in assets_readme_text
+        else ""
+    )
     violations = []
     for raw in tracked_paths:
         rel = raw.strip()
@@ -91,8 +98,10 @@ def _find_private_repo_violations(tracked_paths, assets_readme_text):
             if not name_pat.search(assets_readme_text):
                 violations.append(f"unregistered image in docs/assets/README.md: {rel}")
                 continue
-            if rel.startswith("docs/assets/cases/") and "cases/" not in assets_readme_text:
-                violations.append(f"missing cases/ disclosure in docs/assets/README.md for {rel}")
+            if rel.startswith("docs/assets/cases/") and (
+                "cases/" not in cases_section or not name_pat.search(cases_section)
+            ):
+                violations.append(f"missing owner-authorized cases/ disclosure in docs/assets/README.md for {rel}")
     return violations
 
 
@@ -366,6 +375,11 @@ class PackageTest(unittest.TestCase):
         self.assertTrue(shared_canonical.issubset(en_links))
 
     def test_reference_cli_flags_and_json_fields_match_scripts(self):
+        """Verify documented CLI flags and JSON check fields against script ASTs.
+
+        Note: scene_review.py GLOBAL/SUBJECT/CONTACT keys are template-generated outputs, while
+        environment.md documents the user-supplied input schema ("subjects", "relations").
+        """
         script_flags = {}
         for s in EXPECTED_SCRIPTS:
             flags = _extract_argparse_flags(SKILL_DIR / "scripts" / s)
@@ -383,6 +397,15 @@ class PackageTest(unittest.TestCase):
                 allowed_flags |= script_flags[s]
             for flag in mentioned_flags:
                 self.assertIn(flag, allowed_flags, f"Unknown flag {flag} in references/{mod}")
+            for match in re.finditer(r"scripts/([a-z0-9_]+\.py)([^`\n]*)", ref_text):
+                script_name, cmd_tail = match.group(1), match.group(2)
+                self.assertIn(script_name, script_flags, f"Unknown script {script_name} in references/{mod}")
+                for flag in re.findall(r"(?<![a-zA-Z0-9-])(--[a-z][a-z0-9-]*)", cmd_tail):
+                    self.assertIn(
+                        flag,
+                        script_flags[script_name],
+                        f"Flag {flag} does not belong to {script_name} in references/{mod}",
+                    )
 
         env_md = (SKILL_DIR / "references" / "environment.md").read_text(encoding="utf-8")
         for field in _extract_string_collection(SKILL_DIR / "scripts" / "environment_engine.py", "CHECKS"):
@@ -399,10 +422,27 @@ class PackageTest(unittest.TestCase):
             for field in _extract_string_collection(SKILL_DIR / "scripts" / "home_workflow.py", const):
                 self.assertIn(f"`{field}`", home_md)
 
+        wm_src = (SKILL_DIR / "scripts" / "watermark_gate.py").read_text(encoding="utf-8")
+        wm_ast_strings = {
+            n.value for n in ast.walk(ast.parse(wm_src)) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+        }
         wm_md = (SKILL_DIR / "references" / "watermark.md").read_text(encoding="utf-8")
         for region in _extract_string_collection(SKILL_DIR / "scripts" / "watermark_gate.py", "REGIONS"):
             self.assertIn(region, wm_md)
-        for token in ("inspected", "marks", "clean_regions", "sha256", "kind", "permission", "region", "DELIVER"):
+        for token in (
+            "inspected",
+            "marks",
+            "clean_regions",
+            "sha256",
+            "kind",
+            "permission",
+            "region",
+            "DELIVER",
+            "overlay",
+            "remove",
+            "scene_text",
+        ):
+            self.assertIn(token, wm_ast_strings)
             self.assertIn(token, wm_md)
 
     def test_doctor(self):
@@ -435,9 +475,13 @@ class PackageTest(unittest.TestCase):
             ".env.local",
             "01-dianping-private.json",
             "secrets.json",
+            "private_config.json",
             "certs/server.pem",
+            "certs/client.p12",
+            "certs/dev.key",
             "docs/unregistered.png",
             "docs/assets/unregistered.jpg",
+            "docs/assets/cases/unlisted.jpg",
             "skills/dianping-assistant/x.png",
         ]
         for bad in bad_paths:
@@ -473,6 +517,16 @@ class PackageTest(unittest.TestCase):
     def test_sync_manifest_verify_cli(self):
         env = _clean_env()
         script = str(ROOT / "scripts/sync_manifest.py")
+        expected_ok = {
+            "ok": True,
+            "expected_count": 17,
+            "matched_count": 17,
+            "missing": [],
+            "mismatched": [],
+            "extra_count": 0,
+            "extra_categories": {},
+            "read_errors": 0,
+        }
         with tempfile.TemporaryDirectory() as d:
             base = Path(d)
             installed = base / "private-plugin-marker-dir"
@@ -483,21 +537,32 @@ class PackageTest(unittest.TestCase):
             (installed / "__pycache__").mkdir()
             (installed / "__pycache__" / "temp.pyc").write_bytes(b"pyc")
             (installed / ".DS_Store").write_bytes(b"junk")
+            (installed / ".claude-plugin").mkdir()
+            (installed / ".claude-plugin" / "plugin.json").write_text('{"name":"private"}', encoding="utf-8")
+            (installed / ".claude-plugin" / "marketplace.json").write_text('{"plugins":[]}', encoding="utf-8")
+            (installed / "plugin.json").write_text('{"name":"private"}', encoding="utf-8")
+            (installed / "manifest.json").write_text('{"version":"1"}', encoding="utf-8")
 
             proc_ok = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
             self.assertEqual(proc_ok.returncode, 0, proc_ok.stderr)
             self.assertNotIn("private-plugin-marker-dir", proc_ok.stdout + proc_ok.stderr)
-            self.assertEqual(
-                json.loads(proc_ok.stdout),
-                {"ok": True, "expected_count": 17, "matched_count": 17, "missing": [], "mismatched": [], "extra": []},
-            )
+            self.assertEqual(json.loads(proc_ok.stdout), expected_ok)
 
             parent = base / "private-parent-marker"
             shutil.copytree(installed, parent / "dianping-assistant")
             proc_parent = subprocess.run([sys.executable, script, "--verify", str(parent)], env=env, capture_output=True, text=True)
             self.assertEqual(proc_parent.returncode, 0, proc_parent.stderr)
             self.assertNotIn("private-parent-marker", proc_parent.stdout + proc_parent.stderr)
-            self.assertTrue(json.loads(proc_parent.stdout)["ok"])
+            self.assertEqual(json.loads(proc_parent.stdout), expected_ok)
+
+            bundle = base / "private-bundle-marker"
+            shutil.copytree(installed, bundle / "skills" / "dianping-assistant")
+            (bundle / ".claude-plugin").mkdir()
+            (bundle / ".claude-plugin" / "plugin.json").write_text('{"name":"bundle"}', encoding="utf-8")
+            proc_bundle = subprocess.run([sys.executable, script, "--verify", str(bundle)], env=env, capture_output=True, text=True)
+            self.assertEqual(proc_bundle.returncode, 0, proc_bundle.stderr)
+            self.assertNotIn("private-bundle-marker", proc_bundle.stdout + proc_bundle.stderr)
+            self.assertEqual(json.loads(proc_bundle.stdout), expected_ok)
 
             review_file = installed / "references" / "review.md"
             orig_review = review_file.read_bytes()
@@ -520,14 +585,25 @@ class PackageTest(unittest.TestCase):
             self.assertEqual(miss_data["missing"], ["scripts/amap_poi.py"])
             amap_file.write_bytes(orig_amap)
 
-            stray = installed / "stray.md"
-            stray.write_text("extra", encoding="utf-8")
+            secret_extra = installed / "my-secret-portrait-notes.txt"
+            secret_extra.write_text("private", encoding="utf-8")
             proc_extra = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
             self.assertEqual(proc_extra.returncode, 1)
+            self.assertNotIn("my-secret-portrait-notes", proc_extra.stdout + proc_extra.stderr)
+            self.assertNotIn("private-plugin-marker-dir", proc_extra.stdout + proc_extra.stderr)
             extra_data = json.loads(proc_extra.stdout)
             self.assertFalse(extra_data["ok"])
-            self.assertEqual(extra_data["extra"], ["stray.md"])
-            stray.unlink()
+            self.assertEqual(extra_data["extra_count"], 1)
+            self.assertEqual(extra_data["extra_categories"], {"unexpected_file": 1})
+            secret_extra.unlink()
+
+            for stray_json in (installed / "extra.json", installed / "references" / "plugin.json"):
+                stray_json.write_text("{}", encoding="utf-8")
+                proc_json = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
+                self.assertEqual(proc_json.returncode, 1)
+                self.assertFalse(json.loads(proc_json.stdout)["ok"])
+                self.assertEqual(json.loads(proc_json.stdout)["extra_count"], 1)
+                stray_json.unlink()
 
             proc_no_dir = subprocess.run(
                 [sys.executable, script, "--verify", str(installed / "does-not-exist")],
@@ -549,11 +625,28 @@ class PackageTest(unittest.TestCase):
             else:
                 proc_sym = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
                 self.assertEqual(proc_sym.returncode, 1)
+                self.assertNotIn("leak.md", proc_sym.stdout + proc_sym.stderr)
                 self.assertNotIn("outside-secret", proc_sym.stdout + proc_sym.stderr)
                 self.assertNotIn("private-plugin-marker-dir", proc_sym.stdout + proc_sym.stderr)
                 sym_data = json.loads(proc_sym.stdout)
                 self.assertFalse(sym_data["ok"])
-                self.assertIn("leak.md", sym_data["extra"])
+                self.assertEqual(sym_data["extra_count"], 1)
+                self.assertEqual(sym_data["extra_categories"], {"symlink": 1})
+                link_path.unlink()
+
+            if os.name == "posix" and os.geteuid() != 0:
+                os.chmod(review_file, 0o000)
+                try:
+                    proc_perm = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
+                finally:
+                    os.chmod(review_file, 0o644)
+                self.assertEqual(proc_perm.returncode, 1)
+                self.assertNotIn("private-plugin-marker-dir", proc_perm.stdout + proc_perm.stderr)
+                self.assertNotIn("Traceback", proc_perm.stderr)
+                perm_data = json.loads(proc_perm.stdout)
+                self.assertFalse(perm_data["ok"])
+                self.assertGreaterEqual(perm_data["read_errors"], 1)
+                self.assertIn("references/review.md", perm_data["mismatched"])
 
         proc_default = subprocess.run([sys.executable, script], env=env, capture_output=True, text=True)
         self.assertEqual(proc_default.returncode, 0, proc_default.stderr)
