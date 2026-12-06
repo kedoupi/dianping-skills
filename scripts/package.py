@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 import zipfile
 
@@ -60,6 +61,15 @@ FORBIDDEN_JSON_KEY_SUBSTRINGS = (
     "auth_header",
     "authorization",
 )
+FORBIDDEN_JSON_VALUE_PATTERNS = (
+    ("openai_or_anthropic_key", re.compile(r"(?<![A-Za-z0-9_-])sk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}")),
+    ("github_token", re.compile(r"(?<![A-Za-z0-9_])(?:(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
+    ("aws_access_key", re.compile(r"(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])")),
+    ("google_api_key", re.compile(r"(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}")),
+    ("private_key_pem", re.compile(r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----")),
+    ("bearer_token", re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{16,}")),
+    ("url_credential_param", re.compile(r"(?i)[?&](?:api_?key|access_?token|auth_?token|secret|key|token)=[^&#\s]{8,}")),
+)
 
 
 def _ensure_safe_output(root, output_path):
@@ -79,7 +89,7 @@ def _ensure_no_overlay_overlap(overlay_dir, target_path):
 
 
 def _check_json_no_credentials(data, rel_posix):
-    """Reject JSON overlay files containing credential or API key fields."""
+    """Reject JSON overlay files containing credential keys or sensitive token values."""
     if isinstance(data, dict):
         for k, v in data.items():
             low = str(k).lower()
@@ -89,6 +99,12 @@ def _check_json_no_credentials(data, rel_posix):
     elif isinstance(data, list):
         for item in data:
             _check_json_no_credentials(item, rel_posix)
+    elif isinstance(data, str):
+        for label, pattern in FORBIDDEN_JSON_VALUE_PATTERNS:
+            if pattern.search(data):
+                raise ValueError(
+                    f"Refusing to package JSON containing sensitive value pattern ({label}): {rel_posix}"
+                )
 
 
 def _validate_overlay_file(item, rel):

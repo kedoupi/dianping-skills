@@ -36,6 +36,8 @@ python3 skills/dianping-assistant/scripts/environment_engine.py prompt --file co
 
 程序生成摄影指令后由宿主图像工具执行。实际审图后将七项检查写成布尔 JSON，通用模式运行 `environment_engine.py review --file checks.json`；门店重照（`--venue-selfie`）须加入五项门店布尔字段并附带 `--context context.json` 运行；检查字段见[执行说明](../skills/dianping-assistant/references/environment.md)。无论脚本是否可执行，出图后均须执行等价的目视检查与最多两次失败恢复，不通过时披露具体偏差。天气数据是模型估计，图像并非实拍；无法运行脚本时按原生直出降级并明确标注。
 
-## 云端部署核验
+## 云端部署核验（2026-11-30 历史拆包快照）
+
+> 以下为 2026-11-30 拆分双包时期的历史快照；现行统一单包 `skills/dianping-assistant/` 含 17 个便携文件，可使用 `python3 scripts/sync_manifest.py --verify <installed_dir>` 做只读逐字节核对。
 
 2026-11-30：大众点评助手 1.29.0、虚拟试穿助手 1.11.0 已在云环境加载。实际运行两套安装目录内脚本完成 HOME 离线计算、户外离线降级与棚拍提示生成冒烟测试；21 个业务文件与 GitHub 源码逐字节一致。不是跨宿主生图一致性保证。

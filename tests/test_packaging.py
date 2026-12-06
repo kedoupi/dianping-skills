@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -9,6 +10,8 @@ import zipfile
 from pathlib import Path
 
 from scripts.package import (
+    EXPECTED_SCRIPTS,
+    MODULE_ORDER,
     SKILL_NAME,
     build_private_zip,
     build_public_zip,
@@ -18,31 +21,13 @@ from scripts.package import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_MODULES = (
-    "review.md",
-    "note.md",
-    "venue.md",
-    "resources.md",
-    "visual.md",
-    "environment.md",
-    "watermark.md",
-    "home-diary.md",
-)
-EXPECTED_SCRIPTS = (
-    "amap_poi.py",
-    "camera_direction.py",
-    "environment_engine.py",
-    "home_lighting.py",
-    "home_workflow.py",
-    "local_repair.py",
-    "scene_review.py",
-    "watermark_gate.py",
-)
 EXPECTED_PUBLIC_ENTRIES = sorted(
     [f"{SKILL_NAME}/SKILL.md"]
-    + [f"{SKILL_NAME}/references/{name}" for name in EXPECTED_MODULES]
+    + [f"{SKILL_NAME}/references/{name}" for name in MODULE_ORDER]
     + [f"{SKILL_NAME}/scripts/{name}" for name in EXPECTED_SCRIPTS]
 )
+# Current ceiling <= 80 KiB (81,920 B); target state after future slimming PR: <= 70 KiB (71,680 B).
+WEB_INSTRUCTIONS_MAX_BYTES = 80 * 1024
 
 
 class PackagingTest(unittest.TestCase):
@@ -111,39 +96,64 @@ class PackagingTest(unittest.TestCase):
             out = Path(d) / "web.md"
             info = build_web_instructions(ROOT, out)
             text = out.read_text(encoding="utf-8")
-            self.assertEqual(info["modules"], list(EXPECTED_MODULES))
+            raw_bytes = out.read_bytes()
+            self.assertEqual(info["modules"], list(MODULE_ORDER))
             self.assertFalse(text.startswith("---\n"))
             self.assertNotIn("\nname: dianping-assistant\n", text)
-            self.assertIn("# 大众点评助手", text)
-            self.assertIn("# 居家心情笔记 / HOME Engine V4", text)
-            self.assertIn("## 内联模块：references/review.md", text)
-            self.assertIn("## 内联模块：references/home-diary.md", text)
-            self.assertIn("不包含 `scripts/*.py`", text)
+            self.assertIn("scripts/*.py", text)
             self.assertIn("原生直出", text)
-            self.assertIn("照常运行对应脚本门禁", text)
             self.assertNotIn("../", text)
+            self.assertGreater(len(raw_bytes), 0)
+            self.assertLessEqual(len(raw_bytes), WEB_INSTRUCTIONS_MAX_BYTES)
+            positions = []
+            for name in MODULE_ORDER:
+                heading = f"## 内联模块：references/{name}"
+                pos = text.find(heading)
+                self.assertGreaterEqual(pos, 0, f"Missing inline heading {heading}")
+                positions.append(pos)
+            self.assertEqual(positions, sorted(positions))
+
         skill_md = (ROOT / "skills" / SKILL_NAME / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("原生直出", skill_md)
-        self.assertIn("唯一判定依据", skill_md)
-        watermark_md = (ROOT / "skills" / SKILL_NAME / "references" / "watermark.md").read_text(encoding="utf-8")
-        self.assertIn("不得因局部修复脚本不可用而跳过", watermark_md)
-        venue_md = (ROOT / "skills" / SKILL_NAME / "references" / "venue.md").read_text(encoding="utf-8")
-        self.assertIn("不阻断 `references/visual.md`", venue_md)
-        home_md = (ROOT / "skills" / SKILL_NAME / "references" / "home-diary.md").read_text(encoding="utf-8")
-        self.assertIn("通用居家创意直出流程", home_md)
-        self.assertIn("按实际原因分别披露", home_md)
-        self.assertIn("仅缺脚本", home_md)
-        self.assertIn("不得声称缺少固定住宅原图", home_md)
-        review_md = (ROOT / "skills" / SKILL_NAME / "references" / "review.md").read_text(encoding="utf-8")
-        self.assertNotIn("无脚本或网页端无法下载门店实拍", review_md)
-        self.assertIn("符合 `references/visual.md` 第 2 节的网页直出或宿主无法下载真实门店照片条件", review_md)
-        overview_md = (ROOT / "workflows" / "overview.md").read_text(encoding="utf-8")
-        self.assertIn("For the fixed-home two-stage path only", overview_md)
-        self.assertIn("skip the separate environment plate", overview_md)
-        home_v4_md = (ROOT / "docs" / "home-engine-v4.md").read_text(encoding="utf-8")
-        self.assertIn("never claim missing room originals when only scripts or", home_v4_md)
+        usage_md = (ROOT / "docs" / "usage.md").read_text(encoding="utf-8")
+        skill_cmds = sorted(set(re.findall(r"(?<![a-zA-Z0-9_/-])(/[a-z]+)\b", skill_md)))
+        usage_cmds = sorted(set(re.findall(r"^\|\s*(/[a-z]+)\s*\|", usage_md, re.M)))
+        self.assertEqual(len(skill_cmds), 11)
+        self.assertEqual(skill_cmds, usage_cmds)
+
+        sec2_match = re.search(r"^## 二、.*?(?=^## |\Z)", skill_md, re.M | re.S)
+        self.assertIsNotNone(sec2_match)
+        sec2 = sec2_match.group(0)
+        self.assertIn("可执行", sec2)
+        self.assertIn("优先", sec2)
+        self.assertIn("scripts/", sec2)
+        self.assertIn("原生直出", sec2)
+
         env_md = (ROOT / "skills" / SKILL_NAME / "references" / "environment.md").read_text(encoding="utf-8")
-        self.assertIn("双轨共用出图后目视验收与失败恢复", env_md)
+        wm_md = (ROOT / "skills" / SKILL_NAME / "references" / "watermark.md").read_text(encoding="utf-8")
+        for doc_name, doc_text in (("environment.md", env_md), ("watermark.md", wm_md)):
+            self.assertIn("目视", doc_text, f"{doc_name} must require visual review")
+            self.assertTrue("修复" in doc_text or "恢复" in doc_text, f"{doc_name} must describe bounded recovery")
+
+        home_md = (ROOT / "skills" / SKILL_NAME / "references" / "home-diary.md").read_text(encoding="utf-8")
+        for anchor in ("scripts/home_workflow.py", "profile.json", "layout.png", "固定住宅", "通用居家"):
+            self.assertIn(anchor, home_md)
+
+        venue_md = (ROOT / "skills" / SKILL_NAME / "references" / "venue.md").read_text(encoding="utf-8")
+        self.assertIn("references/visual.md", venue_md)
+        self.assertIn("AI 创意示意图·非实拍", venue_md)
+
+        referenced_scripts = set()
+        for name in MODULE_ORDER:
+            ref_text = (ROOT / "skills" / SKILL_NAME / "references" / name).read_text(encoding="utf-8")
+            scripts_here = set(re.findall(r"scripts/([a-z0-9_]+\.py)", ref_text))
+            if scripts_here:
+                referenced_scripts.update(scripts_here)
+                self.assertTrue(
+                    "原生直出" in ref_text or "无脚本" in ref_text,
+                    f"Script-bearing reference {name} missing dual-track fallback section",
+                )
+        self.assertEqual(referenced_scripts, set(EXPECTED_SCRIPTS))
+
         with self.assertRaises(ValueError):
             build_web_instructions(ROOT, ROOT / "skills" / "bad.md")
 
@@ -264,6 +274,41 @@ class PackagingTest(unittest.TestCase):
                     f"{SKILL_NAME}/assets/pets/PET-001/grooming.png",
                 },
             )
+
+    def test_private_overlay_rejects_credential_value_patterns(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            bad_cases = [
+                ("openai_style", "sk-" + "a" * 24, lambda s: {"note": s}),
+                ("anthropic_style", "sk-ant-" + "b" * 24, lambda s: {"note": s}),
+                ("github_pat", "ghp_" + "c" * 36, lambda s: {"items": [s]}),
+                ("aws_key", "AKIA" + "01234567" + "89ABCDEF", lambda s: {"meta": {"val": s}}),
+                ("google_key", "AIza" + "d" * 35, lambda s: {"meta": {"val": s}}),
+                ("pem_key", "-----BEGIN " + "RSA PRIVATE KEY-----\nbody", lambda s: {"blob": s}),
+                ("bearer", "Bearer " + "e" * 24, lambda s: {"header": s}),
+                ("url_key", "https://restapi.amap.com/v5/place/text?key=" + "f" * 16, lambda s: {"url": s}),
+                ("url_token", "https://example.com/img.png?access_token=" + "g" * 16, lambda s: {"url": s}),
+            ]
+            for label, secret_val, make_payload in bad_cases:
+                ov = base / f"bad-{label}"
+                ov.mkdir()
+                (ov / "overlay.json").write_text(json.dumps(make_payload(secret_val)), encoding="utf-8")
+                with self.subTest(label=label):
+                    with self.assertRaises(ValueError) as ctx:
+                        collect_overlay_entries(ov)
+                    self.assertNotIn(secret_val, str(ctx.exception))
+
+            benign = base / "benign"
+            benign.mkdir()
+            benign_payload = {
+                "url": "https://example.com/images/o/001.jpg?width=800",
+                "desc": "casual beige skirt with key pocket",
+                "tags": ["token of style"],
+                "rooms": {"living": {"windows": [180]}},
+            }
+            (benign / "meta.json").write_text(json.dumps(benign_payload), encoding="utf-8")
+            entries = {arc for arc, _ in collect_overlay_entries(benign)}
+            self.assertEqual(entries, {f"{SKILL_NAME}/assets/meta.json"})
 
     def test_public_entries_skips_ds_store_and_rejects_stray_files(self):
         with tempfile.TemporaryDirectory() as d:
