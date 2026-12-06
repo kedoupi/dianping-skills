@@ -1,36 +1,185 @@
+import ast
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
 from scripts.doctor import report
 from scripts.install import LEGACY_SKILLS, find_legacy_skills, install
+from scripts.package import EXPECTED_SCRIPTS, MODULE_ORDER
 from scripts.sync_manifest import manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "skills" / "dianping-assistant"
-EXPECTED_REFS = {
-    "environment.md",
-    "home-diary.md",
-    "note.md",
-    "resources.md",
-    "review.md",
-    "venue.md",
-    "visual.md",
-    "watermark.md",
+FORBIDDEN_DIRS = {"private", "project_sources", "output", "dist"}
+FORBIDDEN_FILENAMES = {
+    "dianping-private.json",
+    "credentials.json",
+    "secrets.json",
+    "resource-config.json",
+    "profile.json",
+    "costumes.json",
+    "expressions.json",
 }
-EXPECTED_SCRIPTS = {
-    "amap_poi.py",
-    "camera_direction.py",
-    "environment_engine.py",
-    "home_lighting.py",
-    "home_workflow.py",
-    "local_repair.py",
-    "scene_review.py",
-    "watermark_gate.py",
+FORBIDDEN_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".jks"}
+IMAGE_SUFFIXES = {
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".bmp",
+    ".tif",
+    ".tiff",
+    ".avif",
+    ".heic",
+    ".svg",
 }
+
+
+def _clean_env():
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k in ("PYTHONDONTWRITEBYTECODE", "PYTHONUTF8", "PATH", "SYSTEMROOT")
+    }
+    env["PYTHONUTF8"] = "1"
+    return env
+
+
+def _find_private_repo_violations(tracked_paths, assets_readme_text):
+    violations = []
+    for raw in tracked_paths:
+        rel = raw.strip()
+        if not rel:
+            continue
+        p = PurePosixPath(rel)
+        parts_low = [part.lower() for part in p.parts]
+        name_low = p.name.lower()
+        suffix_low = p.suffix.lower()
+
+        if any(part in FORBIDDEN_DIRS for part in parts_low):
+            violations.append(f"forbidden directory in {rel}")
+            continue
+        if name_low == ".env" or (name_low.startswith(".env.") and name_low != ".env.example"):
+            violations.append(f"forbidden env file {rel}")
+            continue
+        if (
+            name_low in FORBIDDEN_FILENAMES
+            or name_low.endswith("-dianping-private.json")
+            or suffix_low in FORBIDDEN_SUFFIXES
+            or re.search(
+                r"(?:^|[._-])(?:secrets?|credentials?|private[-_]config|dianping-private)(?:$|[._-])",
+                name_low,
+            )
+        ):
+            violations.append(f"forbidden private/credential file {rel}")
+            continue
+        if parts_low[0] == "skills" and suffix_low in {".webp", ".jpg", ".jpeg", ".png", ".gif", ".json", ".pyc"}:
+            violations.append(f"forbidden binary/json inside skills/: {rel}")
+            continue
+        if suffix_low in IMAGE_SUFFIXES:
+            if not rel.startswith("docs/assets/"):
+                violations.append(f"image outside docs/assets/: {rel}")
+                continue
+            name_pat = re.compile(rf"(?<![A-Za-z0-9_.-]){re.escape(p.name)}(?![A-Za-z0-9_.-])")
+            if not name_pat.search(assets_readme_text):
+                violations.append(f"unregistered image in docs/assets/README.md: {rel}")
+                continue
+            if rel.startswith("docs/assets/cases/") and "cases/" not in assets_readme_text:
+                violations.append(f"missing cases/ disclosure in docs/assets/README.md for {rel}")
+    return violations
+
+
+def _parse_skill_frontmatter(text):
+    if not text.startswith("---\n"):
+        raise ValueError("Missing opening frontmatter delimiter")
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        raise ValueError("Missing closing frontmatter delimiter")
+    block = text[4:end]
+    fields = {}
+    for raw_line in block.splitlines():
+        if not raw_line.strip():
+            raise ValueError("Blank line inside frontmatter")
+        if ":" not in raw_line:
+            raise ValueError(f"Malformed frontmatter line: {raw_line!r}")
+        key, val = raw_line.split(":", 1)
+        key = key.strip()
+        val = val.strip()
+        if not key or not val:
+            raise ValueError(f"Empty frontmatter key or value: {raw_line!r}")
+        if key in fields:
+            raise ValueError(f"Duplicate frontmatter key: {key!r}")
+        fields[key] = val
+    return fields
+
+
+def _extract_argparse_flags(py_path):
+    tree = ast.parse(py_path.read_text(encoding="utf-8"))
+    flags = set()
+    loop_vars = {}
+
+    class Visitor(ast.NodeVisitor):
+        def visit_For(self, node):
+            if isinstance(node.target, ast.Name) and isinstance(node.iter, (ast.Tuple, ast.List)):
+                vals = [e.value for e in node.iter.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+                if len(vals) == len(node.iter.elts):
+                    loop_vars[node.target.id] = vals
+                    self.generic_visit(node)
+                    loop_vars.pop(node.target.id, None)
+                    return
+            self.generic_visit(node)
+
+        def visit_Call(self, node):
+            if isinstance(node.func, ast.Attribute) and node.func.attr == "add_argument":
+                for arg in node.args:
+                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and arg.value.startswith("--"):
+                        flags.add(arg.value)
+                    elif (
+                        isinstance(arg, ast.BinOp)
+                        and isinstance(arg.op, ast.Add)
+                        and isinstance(arg.left, ast.Constant)
+                        and arg.left.value == "--"
+                        and isinstance(arg.right, ast.Name)
+                        and arg.right.id in loop_vars
+                    ):
+                        for val in loop_vars[arg.right.id]:
+                            flags.add("--" + val)
+            self.generic_visit(node)
+
+    Visitor().visit(tree)
+    return flags
+
+
+def _extract_string_collection(py_path, const_name):
+    tree = ast.parse(py_path.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == const_name:
+                    if isinstance(node.value, (ast.Tuple, ast.List, ast.Set)):
+                        return [
+                            e.value
+                            for e in node.value.elts
+                            if isinstance(e, ast.Constant) and isinstance(e.value, str)
+                        ]
+    raise AssertionError(f"Constant {const_name} not found in {py_path}")
+
+
+def _extract_tuple_containing(py_path, sentinel):
+    tree = ast.parse(py_path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Tuple):
+            vals = [e.value for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+            if len(vals) == len(node.elts) and sentinel in vals:
+                return vals
+    raise AssertionError(f"Tuple containing {sentinel!r} not found in {py_path}")
 
 
 class PackageTest(unittest.TestCase):
@@ -42,6 +191,34 @@ class PackageTest(unittest.TestCase):
         self.assertIn("name: dianping-assistant", data)
         self.assertIn("description:", data)
         self.assertNotIn("libfile_", data)
+
+    def test_public_skill_inventory_contract(self):
+        self.assertEqual(
+            MODULE_ORDER,
+            (
+                "review.md",
+                "note.md",
+                "venue.md",
+                "resources.md",
+                "visual.md",
+                "environment.md",
+                "watermark.md",
+                "home-diary.md",
+            ),
+        )
+        self.assertEqual(
+            EXPECTED_SCRIPTS,
+            (
+                "amap_poi.py",
+                "camera_direction.py",
+                "environment_engine.py",
+                "home_lighting.py",
+                "home_workflow.py",
+                "local_repair.py",
+                "scene_review.py",
+                "watermark_gate.py",
+            ),
+        )
 
     def test_install(self):
         with tempfile.TemporaryDirectory() as d:
@@ -64,10 +241,9 @@ class PackageTest(unittest.TestCase):
                 folder = dest / name
                 folder.mkdir(parents=True)
                 (folder / "marker.txt").write_text(name, encoding="utf-8")
-            env = {k: v for k, v in os.environ.items() if k in ("PYTHONDONTWRITEBYTECODE", "PATH", "SYSTEMROOT")}
             proc = subprocess.run(
                 [sys.executable, str(ROOT / "scripts/install.py"), "--target", str(dest)],
-                env=env,
+                env=_clean_env(),
                 capture_output=True,
                 text=True,
             )
@@ -85,12 +261,12 @@ class PackageTest(unittest.TestCase):
             ROOT / "README.md",
             ROOT / "README.en.md",
             ROOT / "README.zh-CN.md",
+            ROOT / "CONTRIBUTING.md",
+            ROOT / "SECURITY.md",
+            ROOT / "CHANGELOG.md",
             ROOT / "workflows" / "overview.md",
-            *(
-                p
-                for p in sorted((ROOT / "docs").rglob("*.md"))
-                if (ROOT / "docs" / "assets") not in p.parents
-            ),
+            *sorted((ROOT / "docs").rglob("*.md")),
+            *sorted((ROOT / "skills").rglob("*.md")),
         ]
         for md in doc_files:
             text = md.read_text(encoding="utf-8")
@@ -109,12 +285,167 @@ class PackageTest(unittest.TestCase):
                     continue
                 self.assertTrue((ROOT / rel).exists(), f"Missing path {raw_skill_path!r} in {md.relative_to(ROOT)}")
 
+        agents_text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        bare_paths = re.findall(
+            r"(?<![a-zA-Z0-9_./-])((?:docs|scripts|skills|workflows|\.github)/[a-zA-Z0-9_./-]+)",
+            agents_text,
+        )
+        self.assertGreater(len(bare_paths), 0)
+        for raw_path in bare_paths:
+            rel = raw_path.rstrip(".,;:)")
+            self.assertTrue((ROOT / rel).exists(), f"Missing bare path {raw_path!r} in AGENTS.md")
+
+    def test_claude_md_pointer_and_skill_frontmatter(self):
+        self.assertEqual((ROOT / "CLAUDE.md").read_text(encoding="utf-8"), "@AGENTS.md\n")
+        skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        fm = _parse_skill_frontmatter(skill_text)
+        self.assertEqual(fm.get("name"), "dianping-assistant")
+        desc = fm.get("description", "")
+        self.assertGreater(len(desc), 0)
+        self.assertLessEqual(len(desc), 200)
+        self.assertLessEqual(len(desc.encode("utf-8")), 600)
+
+        sec5_match = re.search(r"^## 五、.*?(?=^## |\Z)", skill_text, re.M | re.S)
+        self.assertIsNotNone(sec5_match)
+        sec5 = sec5_match.group(0)
+        for name in MODULE_ORDER:
+            self.assertIn(f"references/{name}", sec5, f"Missing references/{name} in SKILL.md section 五")
+
+        for bad_fm in (
+            "name: test\n---\nbody\n",
+            "---\nname: test\nbody\n",
+            "---\nname: test\nname: dup\n---\nbody\n",
+            "---\nname: \n---\nbody\n",
+            "---\nmalformed line\n---\nbody\n",
+        ):
+            with self.assertRaises(ValueError):
+                _parse_skill_frontmatter(bad_fm)
+
+    def test_readme_sync_structure(self):
+        zh_cn = (ROOT / "README.zh-CN.md").read_text(encoding="utf-8")
+        self.assertIn("(README.md)", zh_cn)
+        self.assertIn("(README.en.md)", zh_cn)
+        self.assertEqual(re.findall(r"^##\s+", zh_cn, re.M), [])
+        self.assertLessEqual(len(zh_cn.splitlines()), 20)
+
+        zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn("(README.en.md)", zh)
+        self.assertIn("(README.md)", en)
+        self.assertGreaterEqual(len(re.findall(r"^##\s+", zh, re.M)), 5)
+        self.assertGreaterEqual(len(re.findall(r"^##\s+", en, re.M)), 5)
+
+        img_re = r"docs/assets/[a-zA-Z0-9_./-]+\.(?:jpg|jpeg|png|webp)"
+        zh_imgs = set(re.findall(img_re, zh))
+        en_imgs = set(re.findall(img_re, en))
+        self.assertGreater(len(zh_imgs), 0)
+        self.assertEqual(zh_imgs, en_imgs)
+
+        for cmd in ("npx skills add kedoupi/dianping-skills --skill dianping-assistant", "python3 scripts/package.py"):
+            self.assertIn(cmd, zh)
+            self.assertIn(cmd, en)
+
+        zh_links = {t.split("#", 1)[0] for t in re.findall(r"\[[^\]]+\]\(([^)]+)\)", zh) if not t.startswith(("http", "#"))}
+        en_links = {t.split("#", 1)[0] for t in re.findall(r"\[[^\]]+\]\(([^)]+)\)", en) if not t.startswith(("http", "#"))}
+        shared_canonical = {
+            "CHANGELOG.md",
+            "CONTRIBUTING.md",
+            "LICENSE",
+            "docs/README.md",
+            "docs/assets/README.md",
+            "docs/compatibility.md",
+            "docs/configuration.md",
+            "docs/environment-engine.md",
+            "docs/examples.md",
+            "docs/getting-started.md",
+            "docs/skills/README.md",
+            "docs/usage.md",
+            "skills/dianping-assistant/references/environment.md",
+        }
+        self.assertTrue(shared_canonical.issubset(zh_links))
+        self.assertTrue(shared_canonical.issubset(en_links))
+
+    def test_reference_cli_flags_and_json_fields_match_scripts(self):
+        script_flags = {}
+        for s in EXPECTED_SCRIPTS:
+            flags = _extract_argparse_flags(SKILL_DIR / "scripts" / s)
+            self.assertGreater(len(flags), 0, f"Expected argparse flags in {s}")
+            script_flags[s] = flags
+
+        self.assertNotIn("--nonexistent-flag", script_flags["amap_poi.py"])
+
+        for mod in MODULE_ORDER:
+            ref_text = (SKILL_DIR / "references" / mod).read_text(encoding="utf-8")
+            mentioned_scripts = sorted(set(re.findall(r"scripts/([a-z0-9_]+\.py)", ref_text)))
+            mentioned_flags = sorted(set(re.findall(r"(?<![a-zA-Z0-9-])(--[a-z][a-z0-9-]*)", ref_text)))
+            allowed_flags = set()
+            for s in mentioned_scripts:
+                allowed_flags |= script_flags[s]
+            for flag in mentioned_flags:
+                self.assertIn(flag, allowed_flags, f"Unknown flag {flag} in references/{mod}")
+
+        env_md = (SKILL_DIR / "references" / "environment.md").read_text(encoding="utf-8")
+        for field in _extract_string_collection(SKILL_DIR / "scripts" / "environment_engine.py", "CHECKS"):
+            self.assertIn(f"`{field}`", env_md)
+        for field in _extract_tuple_containing(SKILL_DIR / "scripts" / "environment_engine.py", "target_time"):
+            self.assertIn(f"`{field}`", env_md)
+        for const in ("GLOBAL", "SUBJECT", "CONTACT"):
+            self.assertGreater(len(_extract_string_collection(SKILL_DIR / "scripts" / "scene_review.py", const)), 0)
+        self.assertIn('"subjects"', env_md)
+        self.assertIn('"relations"', env_md)
+
+        home_md = (SKILL_DIR / "references" / "home-diary.md").read_text(encoding="utf-8")
+        for const in ("ENV_CHECKS", "FINAL_CHECKS"):
+            for field in _extract_string_collection(SKILL_DIR / "scripts" / "home_workflow.py", const):
+                self.assertIn(f"`{field}`", home_md)
+
+        wm_md = (SKILL_DIR / "references" / "watermark.md").read_text(encoding="utf-8")
+        for region in _extract_string_collection(SKILL_DIR / "scripts" / "watermark_gate.py", "REGIONS"):
+            self.assertIn(region, wm_md)
+        for token in ("inspected", "marks", "clean_regions", "sha256", "kind", "permission", "region", "DELIVER"):
+            self.assertIn(token, wm_md)
+
     def test_doctor(self):
         self.assertIn("AMAP_WEB_SERVICE_KEY", report())
 
     def test_no_private_assets(self):
         for f in (ROOT / "skills").rglob("*"):
             self.assertNotIn(f.suffix, {".webp", ".jpg", ".png", ".json"})
+
+        tracked_raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+        tracked = [p for p in tracked_raw.decode("utf-8").split("\0") if p]
+        assets_readme = (ROOT / "docs" / "assets" / "README.md").read_text(encoding="utf-8")
+        violations = _find_private_repo_violations(tracked, assets_readme)
+        self.assertEqual(violations, [], f"Private/unregistered asset violations: {violations}")
+
+        gitignore_lines = {
+            line.strip()
+            for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        }
+        for required_ignore in ("private/", "project_sources/", ".env", "!.env.example"):
+            self.assertIn(required_ignore, gitignore_lines)
+
+    def test_private_repo_gate_rejects_forbidden_paths(self):
+        assets_readme = (ROOT / "docs" / "assets" / "README.md").read_text(encoding="utf-8")
+        bad_paths = [
+            "private/secret.txt",
+            "project_sources/portrait.webp",
+            ".env",
+            ".env.local",
+            "01-dianping-private.json",
+            "secrets.json",
+            "certs/server.pem",
+            "docs/unregistered.png",
+            "docs/assets/unregistered.jpg",
+            "skills/dianping-assistant/x.png",
+        ]
+        for bad in bad_paths:
+            with self.subTest(bad=bad):
+                self.assertGreater(len(_find_private_repo_violations([bad], assets_readme)), 0)
+
+        clean_paths = [".env.example", "SECURITY.md", "docs/assets/review-demo.jpg", "docs/assets/cases/home-daylight-comparison.jpg"]
+        self.assertEqual(_find_private_repo_violations(clean_paths, assets_readme), [])
 
     def test_no_broken_or_cross_skill_references(self):
         for md in sorted(SKILL_DIR.rglob("*.md")):
@@ -134,10 +465,99 @@ class PackageTest(unittest.TestCase):
         entries = set(manifest(ROOT))
         expected = (
             {"skills/dianping-assistant/SKILL.md"}
-            | {f"skills/dianping-assistant/references/{name}" for name in EXPECTED_REFS}
+            | {f"skills/dianping-assistant/references/{name}" for name in MODULE_ORDER}
             | {f"skills/dianping-assistant/scripts/{name}" for name in EXPECTED_SCRIPTS}
         )
         self.assertEqual(entries, expected)
+
+    def test_sync_manifest_verify_cli(self):
+        env = _clean_env()
+        script = str(ROOT / "scripts/sync_manifest.py")
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            installed = base / "private-plugin-marker-dir"
+            shutil.copytree(SKILL_DIR, installed)
+            (installed / "assets" / "home").mkdir(parents=True)
+            (installed / "assets" / "portrait.webp").write_bytes(b"img")
+            (installed / "assets" / "home" / "profile.json").write_text("{}", encoding="utf-8")
+            (installed / "__pycache__").mkdir()
+            (installed / "__pycache__" / "temp.pyc").write_bytes(b"pyc")
+            (installed / ".DS_Store").write_bytes(b"junk")
+
+            proc_ok = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
+            self.assertEqual(proc_ok.returncode, 0, proc_ok.stderr)
+            self.assertNotIn("private-plugin-marker-dir", proc_ok.stdout + proc_ok.stderr)
+            self.assertEqual(
+                json.loads(proc_ok.stdout),
+                {"ok": True, "expected_count": 17, "matched_count": 17, "missing": [], "mismatched": [], "extra": []},
+            )
+
+            parent = base / "private-parent-marker"
+            shutil.copytree(installed, parent / "dianping-assistant")
+            proc_parent = subprocess.run([sys.executable, script, "--verify", str(parent)], env=env, capture_output=True, text=True)
+            self.assertEqual(proc_parent.returncode, 0, proc_parent.stderr)
+            self.assertNotIn("private-parent-marker", proc_parent.stdout + proc_parent.stderr)
+            self.assertTrue(json.loads(proc_parent.stdout)["ok"])
+
+            review_file = installed / "references" / "review.md"
+            orig_review = review_file.read_bytes()
+            review_file.write_bytes(orig_review + b" ")
+            proc_mut = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
+            self.assertEqual(proc_mut.returncode, 1)
+            self.assertNotIn("private-plugin-marker-dir", proc_mut.stdout + proc_mut.stderr)
+            mut_data = json.loads(proc_mut.stdout)
+            self.assertFalse(mut_data["ok"])
+            self.assertEqual(mut_data["mismatched"], ["references/review.md"])
+            review_file.write_bytes(orig_review)
+
+            amap_file = installed / "scripts" / "amap_poi.py"
+            orig_amap = amap_file.read_bytes()
+            amap_file.unlink()
+            proc_miss = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
+            self.assertEqual(proc_miss.returncode, 1)
+            miss_data = json.loads(proc_miss.stdout)
+            self.assertFalse(miss_data["ok"])
+            self.assertEqual(miss_data["missing"], ["scripts/amap_poi.py"])
+            amap_file.write_bytes(orig_amap)
+
+            stray = installed / "stray.md"
+            stray.write_text("extra", encoding="utf-8")
+            proc_extra = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
+            self.assertEqual(proc_extra.returncode, 1)
+            extra_data = json.loads(proc_extra.stdout)
+            self.assertFalse(extra_data["ok"])
+            self.assertEqual(extra_data["extra"], ["stray.md"])
+            stray.unlink()
+
+            proc_no_dir = subprocess.run(
+                [sys.executable, script, "--verify", str(installed / "does-not-exist")],
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc_no_dir.returncode, 1)
+            self.assertNotIn("private-plugin-marker-dir", proc_no_dir.stdout + proc_no_dir.stderr)
+            self.assertFalse(json.loads(proc_no_dir.stdout)["ok"])
+
+            outside = base / "outside-secret.txt"
+            outside.write_text("secret", encoding="utf-8")
+            link_path = installed / "leak.md"
+            try:
+                os.symlink(outside, link_path)
+            except OSError:
+                pass
+            else:
+                proc_sym = subprocess.run([sys.executable, script, "--verify", str(installed)], env=env, capture_output=True, text=True)
+                self.assertEqual(proc_sym.returncode, 1)
+                self.assertNotIn("outside-secret", proc_sym.stdout + proc_sym.stderr)
+                self.assertNotIn("private-plugin-marker-dir", proc_sym.stdout + proc_sym.stderr)
+                sym_data = json.loads(proc_sym.stdout)
+                self.assertFalse(sym_data["ok"])
+                self.assertIn("leak.md", sym_data["extra"])
+
+        proc_default = subprocess.run([sys.executable, script], env=env, capture_output=True, text=True)
+        self.assertEqual(proc_default.returncode, 0, proc_default.stderr)
+        self.assertEqual(len(json.loads(proc_default.stdout)), 17)
 
 
 if __name__ == "__main__":

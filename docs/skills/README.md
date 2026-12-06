@@ -12,3 +12,5 @@
 | 虚拟试穿与视觉 | 查服装、选表情、虚拟试穿、私人摄影 | [虚拟试穿](virtual-tryon-assistant.md) | [`visual.md`](../../skills/dianping-assistant/references/visual.md) |
 
 仅需要其中一种能力（如仅文案、仅查店或仅推荐穿搭）时可直接单独执行，不必运行其余分支。真实消费记录与明确标识的 AI 创意影像独立；不自动发布。所有视觉任务共享[环境光照引擎](../environment-engine.md)。
+
+> 注：`dianping-note.md`、`venue-research.md`、`virtual-tryon-assistant.md` 沿用统一收拢前的兼容文件名以保持外部链接不断链，对应能力均已并入单一 `dianping-assistant` Skill。
